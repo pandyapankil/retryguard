@@ -143,8 +143,14 @@ INDEX_HTML = """<!DOCTYPE html>
     .k-good { color: #4ade80 !important; }
     .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin-bottom: 14px; }
     @media (max-width: 900px) { .grid, .kpi-strip { grid-template-columns: 1fr; } }
-    .card { background: #131e33; border: 1px solid #2d3e5e; border-radius: 10px; padding: 14px 16px; }
+    .card { background: #131e33; border: 1px solid #2d3e5e; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; }
     .card h3 { margin: 0 0 6px; font-size: 1.02rem; color: #f8fafc; }
+    .ab-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 6px 0 4px; }
+    .ab-pill { background: #0b1220; border: 1px solid #293855; border-radius: 7px; padding: 7px 9px; font-size: 0.77rem; color: #cbd5e1; }
+    .ab-pill strong { display: block; font-size: 0.8rem; margin-bottom: 2px; }
+    .ab-pill.a strong { color: #7dd3fc; }
+    .ab-pill.b strong { color: #fbbf24; }
+    .ab-pill.live strong { color: #4ade80; }
     .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-top: 8px; }
     select, input {
@@ -200,9 +206,19 @@ INDEX_HTML = """<!DOCTYPE html>
 
   <div class="grid">
     <div class="card">
-      <h3>Compare Both Policies (Same Burst)</h3>
-      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
-        Sends the exact same 50-request burst twice: Control (normal retries) vs Treatment (10-retry cap).
+      <h3>Compare Both Policies (A vs B)</h3>
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:2px;">
+        Sends the exact same burst twice on :8011 so you can compare A vs B directly:
+      </div>
+      <div class="ab-grid">
+        <div class="ab-pill a">
+          <strong>A &middot; Control (<code>full_jitter</code>)</strong>
+          Up to 4 retries/job &middot; no shared pool cap
+        </div>
+        <div class="ab-pill b">
+          <strong>B &middot; Treatment (<code>retry_budget</code>)</strong>
+          Up to 4 retries/job &middot; 10-retry pool cap
+        </div>
       </div>
       <div class="form-row">
         <label>Slowdown Scenario
@@ -218,29 +234,25 @@ INDEX_HTML = """<!DOCTYPE html>
         <label>Total Requests <input id="rep-jobs" type="number" value="50" min="5" max="500" /></label>
         <label>Burst Duration (s) <input id="rep-window" type="number" value="2.0" step="0.5" min="0.5" max="30" /></label>
       </div>
-      <button class="warn" id="btn-replay" onclick="runReplay()">Run A vs B Comparison</button>
+      <button class="warn" id="btn-replay" onclick="runReplay()" style="align-self:flex-start;">Run A vs B Comparison</button>
     </div>
 
     <div class="card">
       <h3>Test Live Flagsmith Flag</h3>
-      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
-        Calls live Flagsmith Production (<code>retry_policy</code>) to see which rule is active and runs 1 burst.
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:2px;">
+        Queries Flagsmith (:8000) for the live <code>retry_policy</code> flag and runs 1 burst:
+      </div>
+      <div class="ab-pill live" style="margin:6px 0 4px;">
+        <strong>Live Flagsmith SDK (<code>enable_events=False</code>)</strong>
+        Evaluates <code>retry_policy</code> straight from Flagsmith &mdash; no manual override, 0 scored events.
       </div>
       <div class="form-row">
-        <label>Rule Source
-          <select id="live-source" onchange="syncPolicyDropdown()">
-            <option value="flagsmith_prod_eval" selected>Flagsmith Prod (live)</option>
-            <option value="explicit">Manual Override (local)</option>
+        <label>Flagsmith Environment
+          <select id="live-source">
+            <option value="flagsmith_prod_eval" selected>Production (Exp #2 winner)</option>
+            <option value="flagsmith_dev">Development (sandbox)</option>
           </select>
         </label>
-        <label>Manual Rule
-          <select id="live-policy" disabled>
-            <option value="full_jitter">full_jitter (Control)</option>
-            <option value="full_jitter_retry_budget">retry_budget (10-Cap)</option>
-          </select>
-        </label>
-      </div>
-      <div class="form-row">
         <label>Slowdown Scenario
           <select id="live-profile">
             <option value="transient_brownout" selected>Brief Slowdown (0.8–2.0s)</option>
@@ -248,14 +260,12 @@ INDEX_HTML = """<!DOCTYPE html>
             <option value="healthy">Healthy Server (0 faults)</option>
           </select>
         </label>
-        <label>Total Requests / Seed
-          <div style="display:flex;gap:6px;">
-            <input id="live-jobs" type="number" value="50" min="5" max="500" title="Offered jobs" />
-            <input id="live-seed" type="number" value="101" min="0" title="Trace seed" />
-          </div>
-        </label>
       </div>
-      <button id="btn-live" onclick="runLive()">Run Live Flagsmith Check</button>
+      <div class="form-row">
+        <label>Total Requests <input id="live-jobs" type="number" value="50" min="5" max="500" /></label>
+        <label>Random Seed <input id="live-seed" type="number" value="101" min="0" /></label>
+      </div>
+      <button id="btn-live" onclick="runLive()" style="align-self:flex-start;">Run Live Flagsmith Check</button>
     </div>
   </div>
 
@@ -268,10 +278,6 @@ INDEX_HTML = """<!DOCTYPE html>
   </div>
 
   <script>
-    function syncPolicyDropdown() {
-      const src = document.getElementById('live-source').value;
-      document.getElementById('live-policy').disabled = (src !== 'explicit');
-    }
 
     function setBusy(busy, msg, tone = '') {
       document.getElementById('btn-live').disabled = busy;
@@ -392,7 +398,8 @@ INDEX_HTML = """<!DOCTYPE html>
 
     async function runLive() {
       const source = document.getElementById('live-source').value;
-      setBusy(true, `Running live non-scored episode (policy_source=${source})...`);
+      const envName = source === 'flagsmith_prod_eval' ? 'Production' : 'Development';
+      setBusy(true, `Querying Flagsmith ${envName} (retry_policy) & running burst...`);
       try {
         const res = await fetch('/api/run-episode', {
           method: 'POST',
@@ -400,7 +407,6 @@ INDEX_HTML = """<!DOCTYPE html>
           body: JSON.stringify({
             profile: document.getElementById('live-profile').value,
             policy_source: source,
-            policy: document.getElementById('live-policy').value,
             offered_jobs: Number(document.getElementById('live-jobs').value),
             arrival_window_s: Number(document.getElementById('rep-window').value || 2.0),
             trace_seed: Number(document.getElementById('live-seed').value)
@@ -410,9 +416,7 @@ INDEX_HTML = """<!DOCTYPE html>
         if (!res.ok) throw new Error(JSON.stringify(data));
         const s = data.summary;
         const pr = data.policy_resolution || {};
-        const evalTxt = source === 'flagsmith_prod_eval'
-          ? ` | Flagsmith Production resolved=${pr.assigned_policy} (variant=${pr.flagsmith_variant}, in_exp=${pr.flagsmith_in_experiment}, eval=${pr.flag_eval_ms}ms)`
-          : '';
+        const evalTxt = ` | Flagsmith ${envName} resolved=${pr.assigned_policy} (variant=${pr.flagsmith_variant}, in_exp=${pr.flagsmith_in_experiment}, eval=${pr.flag_eval_ms}ms)`;
         setBusy(false, `DONE ${s.episode_id}: ${s.assigned_policy} — ${s.on_time_completions}/${s.offered_jobs} on-time (${(s.on_time_completion_fraction*100).toFixed(1)}%), ${s.upstream_requests_per_job.toFixed(2)} req/job, drain=${s.drain_verified}${evalTxt}`, 'ok');
         const scale = computeSharedScale([data.timeline], s.offered_jobs);
         document.getElementById('results-area').innerHTML = `
