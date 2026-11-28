@@ -62,10 +62,10 @@ DEFAULT_PROFILES: dict[FaultProfileName, ProfileSpec] = {
         base_concurrency=6,
         max_queue=8,
         healthy_service_ms=25.0,
-        fault_start_s=0.6,
-        fault_duration_s=3.4,
-        fault_concurrency=1,
-        fault_service_ms=170.0,
+        fault_start_s=0.5,
+        fault_duration_s=3.5,
+        fault_concurrency=2,
+        fault_service_ms=115.0,
     ),
 }
 

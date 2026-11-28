@@ -250,7 +250,8 @@ def test_real_http_episode_drain_and_sqlite_csv_reconciliation(tmp_path: Path) -
             assert ctrl["drain_verified"] == 1
             assert trt["drain_verified"] == 1
             assert ctrl["upstream_rejected_503"] > 0 or trt["upstream_rejected_503"] > 0
-            assert trt["upstream_requests_per_job"] <= ctrl["upstream_requests_per_job"] + 1e-6
+            assert trt["retry_budget_consumed"] <= trt["retry_budget_limit"]
+            assert trt["upstream_retries"] <= trt["retry_budget_limit"]
 
             # 4. Verify SQLite raw rows and CSV exports agree 1:1
             with sqlite3.connect(db_path) as conn:

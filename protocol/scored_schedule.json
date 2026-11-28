@@ -1,0 +1,1372 @@
+{
+  "protocol_version": "1.0.0",
+  "total_episodes": 160,
+  "profile_counts": {
+    "transient_brownout": 80,
+    "sustained_degradation": 80
+  },
+  "offered_jobs_per_episode": 50,
+  "arrival_window_s": 2.0,
+  "policy_config": {
+    "max_attempts": 4,
+    "base_backoff_s": 0.04,
+    "max_backoff_s": 0.32,
+    "connect_timeout_s": 0.25,
+    "pool_timeout_s": 0.25,
+    "read_timeout_s": 0.4,
+    "write_timeout_s": 0.25,
+    "job_deadline_s": 1.25,
+    "retryable_statuses": [
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "retry_budget_ratio": 0.2,
+    "retry_budget_min_tokens": 1
+  },
+  "upstream_profiles": {
+    "healthy": {
+      "name": "healthy",
+      "base_concurrency": 6,
+      "max_queue": 10,
+      "healthy_service_ms": 25.0,
+      "fault_start_s": 0.0,
+      "fault_duration_s": 0.0,
+      "fault_concurrency": 6,
+      "fault_service_ms": 25.0
+    },
+    "transient_brownout": {
+      "name": "transient_brownout",
+      "base_concurrency": 6,
+      "max_queue": 8,
+      "healthy_service_ms": 25.0,
+      "fault_start_s": 0.8,
+      "fault_duration_s": 1.2,
+      "fault_concurrency": 2,
+      "fault_service_ms": 130.0
+    },
+    "sustained_degradation": {
+      "name": "sustained_degradation",
+      "base_concurrency": 6,
+      "max_queue": 8,
+      "healthy_service_ms": 25.0,
+      "fault_start_s": 0.5,
+      "fault_duration_s": 3.5,
+      "fault_concurrency": 2,
+      "fault_service_ms": 115.0
+    }
+  },
+  "flagsmith_config": {
+    "environment": "Production",
+    "flag_name": "retry_policy",
+    "control_value": "full_jitter",
+    "treatment_value": "full_jitter_retry_budget",
+    "treatment_variant_key": "retry_budget",
+    "enrollment_percent": 100,
+    "split": "50/50",
+    "primary_metric": {
+      "name": "on_time_completion_fraction",
+      "type": "mean",
+      "direction": "increase"
+    },
+    "guardrail_metric": {
+      "name": "upstream_requests_per_job",
+      "type": "mean",
+      "direction": "should_not_increase"
+    }
+  },
+  "decision_thresholds": {
+    "min_identities_per_arm": 50,
+    "srm_alpha": 0.001,
+    "primary_min_diff_on_time": 0.02,
+    "primary_min_ci95_low": 0.0,
+    "primary_min_chance_to_win": 0.95,
+    "guardrail_max_diff_req_per_job": 0.05,
+    "guardrail_max_ci95_high": 0.1
+  },
+  "episodes": [
+    {
+      "seq": 1,
+      "episode_id": "rg_scored_001",
+      "profile": "transient_brownout",
+      "trace_seed": 10001,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 2,
+      "episode_id": "rg_scored_002",
+      "profile": "sustained_degradation",
+      "trace_seed": 20001,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 3,
+      "episode_id": "rg_scored_003",
+      "profile": "transient_brownout",
+      "trace_seed": 10002,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 4,
+      "episode_id": "rg_scored_004",
+      "profile": "sustained_degradation",
+      "trace_seed": 20002,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 5,
+      "episode_id": "rg_scored_005",
+      "profile": "transient_brownout",
+      "trace_seed": 10003,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 6,
+      "episode_id": "rg_scored_006",
+      "profile": "sustained_degradation",
+      "trace_seed": 20003,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 7,
+      "episode_id": "rg_scored_007",
+      "profile": "transient_brownout",
+      "trace_seed": 10004,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 8,
+      "episode_id": "rg_scored_008",
+      "profile": "sustained_degradation",
+      "trace_seed": 20004,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 9,
+      "episode_id": "rg_scored_009",
+      "profile": "transient_brownout",
+      "trace_seed": 10005,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 10,
+      "episode_id": "rg_scored_010",
+      "profile": "sustained_degradation",
+      "trace_seed": 20005,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 11,
+      "episode_id": "rg_scored_011",
+      "profile": "transient_brownout",
+      "trace_seed": 10006,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 12,
+      "episode_id": "rg_scored_012",
+      "profile": "sustained_degradation",
+      "trace_seed": 20006,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 13,
+      "episode_id": "rg_scored_013",
+      "profile": "transient_brownout",
+      "trace_seed": 10007,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 14,
+      "episode_id": "rg_scored_014",
+      "profile": "sustained_degradation",
+      "trace_seed": 20007,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 15,
+      "episode_id": "rg_scored_015",
+      "profile": "transient_brownout",
+      "trace_seed": 10008,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 16,
+      "episode_id": "rg_scored_016",
+      "profile": "sustained_degradation",
+      "trace_seed": 20008,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 17,
+      "episode_id": "rg_scored_017",
+      "profile": "transient_brownout",
+      "trace_seed": 10009,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 18,
+      "episode_id": "rg_scored_018",
+      "profile": "sustained_degradation",
+      "trace_seed": 20009,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 19,
+      "episode_id": "rg_scored_019",
+      "profile": "transient_brownout",
+      "trace_seed": 10010,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 20,
+      "episode_id": "rg_scored_020",
+      "profile": "sustained_degradation",
+      "trace_seed": 20010,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 21,
+      "episode_id": "rg_scored_021",
+      "profile": "transient_brownout",
+      "trace_seed": 10011,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 22,
+      "episode_id": "rg_scored_022",
+      "profile": "sustained_degradation",
+      "trace_seed": 20011,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 23,
+      "episode_id": "rg_scored_023",
+      "profile": "transient_brownout",
+      "trace_seed": 10012,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 24,
+      "episode_id": "rg_scored_024",
+      "profile": "sustained_degradation",
+      "trace_seed": 20012,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 25,
+      "episode_id": "rg_scored_025",
+      "profile": "transient_brownout",
+      "trace_seed": 10013,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 26,
+      "episode_id": "rg_scored_026",
+      "profile": "sustained_degradation",
+      "trace_seed": 20013,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 27,
+      "episode_id": "rg_scored_027",
+      "profile": "transient_brownout",
+      "trace_seed": 10014,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 28,
+      "episode_id": "rg_scored_028",
+      "profile": "sustained_degradation",
+      "trace_seed": 20014,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 29,
+      "episode_id": "rg_scored_029",
+      "profile": "transient_brownout",
+      "trace_seed": 10015,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 30,
+      "episode_id": "rg_scored_030",
+      "profile": "sustained_degradation",
+      "trace_seed": 20015,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 31,
+      "episode_id": "rg_scored_031",
+      "profile": "transient_brownout",
+      "trace_seed": 10016,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 32,
+      "episode_id": "rg_scored_032",
+      "profile": "sustained_degradation",
+      "trace_seed": 20016,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 33,
+      "episode_id": "rg_scored_033",
+      "profile": "transient_brownout",
+      "trace_seed": 10017,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 34,
+      "episode_id": "rg_scored_034",
+      "profile": "sustained_degradation",
+      "trace_seed": 20017,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 35,
+      "episode_id": "rg_scored_035",
+      "profile": "transient_brownout",
+      "trace_seed": 10018,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 36,
+      "episode_id": "rg_scored_036",
+      "profile": "sustained_degradation",
+      "trace_seed": 20018,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 37,
+      "episode_id": "rg_scored_037",
+      "profile": "transient_brownout",
+      "trace_seed": 10019,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 38,
+      "episode_id": "rg_scored_038",
+      "profile": "sustained_degradation",
+      "trace_seed": 20019,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 39,
+      "episode_id": "rg_scored_039",
+      "profile": "transient_brownout",
+      "trace_seed": 10020,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 40,
+      "episode_id": "rg_scored_040",
+      "profile": "sustained_degradation",
+      "trace_seed": 20020,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 41,
+      "episode_id": "rg_scored_041",
+      "profile": "transient_brownout",
+      "trace_seed": 10021,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 42,
+      "episode_id": "rg_scored_042",
+      "profile": "sustained_degradation",
+      "trace_seed": 20021,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 43,
+      "episode_id": "rg_scored_043",
+      "profile": "transient_brownout",
+      "trace_seed": 10022,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 44,
+      "episode_id": "rg_scored_044",
+      "profile": "sustained_degradation",
+      "trace_seed": 20022,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 45,
+      "episode_id": "rg_scored_045",
+      "profile": "transient_brownout",
+      "trace_seed": 10023,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 46,
+      "episode_id": "rg_scored_046",
+      "profile": "sustained_degradation",
+      "trace_seed": 20023,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 47,
+      "episode_id": "rg_scored_047",
+      "profile": "transient_brownout",
+      "trace_seed": 10024,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 48,
+      "episode_id": "rg_scored_048",
+      "profile": "sustained_degradation",
+      "trace_seed": 20024,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 49,
+      "episode_id": "rg_scored_049",
+      "profile": "transient_brownout",
+      "trace_seed": 10025,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 50,
+      "episode_id": "rg_scored_050",
+      "profile": "sustained_degradation",
+      "trace_seed": 20025,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 51,
+      "episode_id": "rg_scored_051",
+      "profile": "transient_brownout",
+      "trace_seed": 10026,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 52,
+      "episode_id": "rg_scored_052",
+      "profile": "sustained_degradation",
+      "trace_seed": 20026,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 53,
+      "episode_id": "rg_scored_053",
+      "profile": "transient_brownout",
+      "trace_seed": 10027,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 54,
+      "episode_id": "rg_scored_054",
+      "profile": "sustained_degradation",
+      "trace_seed": 20027,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 55,
+      "episode_id": "rg_scored_055",
+      "profile": "transient_brownout",
+      "trace_seed": 10028,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 56,
+      "episode_id": "rg_scored_056",
+      "profile": "sustained_degradation",
+      "trace_seed": 20028,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 57,
+      "episode_id": "rg_scored_057",
+      "profile": "transient_brownout",
+      "trace_seed": 10029,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 58,
+      "episode_id": "rg_scored_058",
+      "profile": "sustained_degradation",
+      "trace_seed": 20029,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 59,
+      "episode_id": "rg_scored_059",
+      "profile": "transient_brownout",
+      "trace_seed": 10030,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 60,
+      "episode_id": "rg_scored_060",
+      "profile": "sustained_degradation",
+      "trace_seed": 20030,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 61,
+      "episode_id": "rg_scored_061",
+      "profile": "transient_brownout",
+      "trace_seed": 10031,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 62,
+      "episode_id": "rg_scored_062",
+      "profile": "sustained_degradation",
+      "trace_seed": 20031,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 63,
+      "episode_id": "rg_scored_063",
+      "profile": "transient_brownout",
+      "trace_seed": 10032,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 64,
+      "episode_id": "rg_scored_064",
+      "profile": "sustained_degradation",
+      "trace_seed": 20032,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 65,
+      "episode_id": "rg_scored_065",
+      "profile": "transient_brownout",
+      "trace_seed": 10033,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 66,
+      "episode_id": "rg_scored_066",
+      "profile": "sustained_degradation",
+      "trace_seed": 20033,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 67,
+      "episode_id": "rg_scored_067",
+      "profile": "transient_brownout",
+      "trace_seed": 10034,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 68,
+      "episode_id": "rg_scored_068",
+      "profile": "sustained_degradation",
+      "trace_seed": 20034,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 69,
+      "episode_id": "rg_scored_069",
+      "profile": "transient_brownout",
+      "trace_seed": 10035,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 70,
+      "episode_id": "rg_scored_070",
+      "profile": "sustained_degradation",
+      "trace_seed": 20035,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 71,
+      "episode_id": "rg_scored_071",
+      "profile": "transient_brownout",
+      "trace_seed": 10036,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 72,
+      "episode_id": "rg_scored_072",
+      "profile": "sustained_degradation",
+      "trace_seed": 20036,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 73,
+      "episode_id": "rg_scored_073",
+      "profile": "transient_brownout",
+      "trace_seed": 10037,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 74,
+      "episode_id": "rg_scored_074",
+      "profile": "sustained_degradation",
+      "trace_seed": 20037,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 75,
+      "episode_id": "rg_scored_075",
+      "profile": "transient_brownout",
+      "trace_seed": 10038,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 76,
+      "episode_id": "rg_scored_076",
+      "profile": "sustained_degradation",
+      "trace_seed": 20038,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 77,
+      "episode_id": "rg_scored_077",
+      "profile": "transient_brownout",
+      "trace_seed": 10039,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 78,
+      "episode_id": "rg_scored_078",
+      "profile": "sustained_degradation",
+      "trace_seed": 20039,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 79,
+      "episode_id": "rg_scored_079",
+      "profile": "transient_brownout",
+      "trace_seed": 10040,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 80,
+      "episode_id": "rg_scored_080",
+      "profile": "sustained_degradation",
+      "trace_seed": 20040,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 81,
+      "episode_id": "rg_scored_081",
+      "profile": "transient_brownout",
+      "trace_seed": 10041,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 82,
+      "episode_id": "rg_scored_082",
+      "profile": "sustained_degradation",
+      "trace_seed": 20041,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 83,
+      "episode_id": "rg_scored_083",
+      "profile": "transient_brownout",
+      "trace_seed": 10042,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 84,
+      "episode_id": "rg_scored_084",
+      "profile": "sustained_degradation",
+      "trace_seed": 20042,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 85,
+      "episode_id": "rg_scored_085",
+      "profile": "transient_brownout",
+      "trace_seed": 10043,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 86,
+      "episode_id": "rg_scored_086",
+      "profile": "sustained_degradation",
+      "trace_seed": 20043,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 87,
+      "episode_id": "rg_scored_087",
+      "profile": "transient_brownout",
+      "trace_seed": 10044,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 88,
+      "episode_id": "rg_scored_088",
+      "profile": "sustained_degradation",
+      "trace_seed": 20044,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 89,
+      "episode_id": "rg_scored_089",
+      "profile": "transient_brownout",
+      "trace_seed": 10045,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 90,
+      "episode_id": "rg_scored_090",
+      "profile": "sustained_degradation",
+      "trace_seed": 20045,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 91,
+      "episode_id": "rg_scored_091",
+      "profile": "transient_brownout",
+      "trace_seed": 10046,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 92,
+      "episode_id": "rg_scored_092",
+      "profile": "sustained_degradation",
+      "trace_seed": 20046,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 93,
+      "episode_id": "rg_scored_093",
+      "profile": "transient_brownout",
+      "trace_seed": 10047,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 94,
+      "episode_id": "rg_scored_094",
+      "profile": "sustained_degradation",
+      "trace_seed": 20047,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 95,
+      "episode_id": "rg_scored_095",
+      "profile": "transient_brownout",
+      "trace_seed": 10048,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 96,
+      "episode_id": "rg_scored_096",
+      "profile": "sustained_degradation",
+      "trace_seed": 20048,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 97,
+      "episode_id": "rg_scored_097",
+      "profile": "transient_brownout",
+      "trace_seed": 10049,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 98,
+      "episode_id": "rg_scored_098",
+      "profile": "sustained_degradation",
+      "trace_seed": 20049,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 99,
+      "episode_id": "rg_scored_099",
+      "profile": "transient_brownout",
+      "trace_seed": 10050,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 100,
+      "episode_id": "rg_scored_100",
+      "profile": "sustained_degradation",
+      "trace_seed": 20050,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 101,
+      "episode_id": "rg_scored_101",
+      "profile": "transient_brownout",
+      "trace_seed": 10051,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 102,
+      "episode_id": "rg_scored_102",
+      "profile": "sustained_degradation",
+      "trace_seed": 20051,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 103,
+      "episode_id": "rg_scored_103",
+      "profile": "transient_brownout",
+      "trace_seed": 10052,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 104,
+      "episode_id": "rg_scored_104",
+      "profile": "sustained_degradation",
+      "trace_seed": 20052,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 105,
+      "episode_id": "rg_scored_105",
+      "profile": "transient_brownout",
+      "trace_seed": 10053,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 106,
+      "episode_id": "rg_scored_106",
+      "profile": "sustained_degradation",
+      "trace_seed": 20053,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 107,
+      "episode_id": "rg_scored_107",
+      "profile": "transient_brownout",
+      "trace_seed": 10054,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 108,
+      "episode_id": "rg_scored_108",
+      "profile": "sustained_degradation",
+      "trace_seed": 20054,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 109,
+      "episode_id": "rg_scored_109",
+      "profile": "transient_brownout",
+      "trace_seed": 10055,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 110,
+      "episode_id": "rg_scored_110",
+      "profile": "sustained_degradation",
+      "trace_seed": 20055,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 111,
+      "episode_id": "rg_scored_111",
+      "profile": "transient_brownout",
+      "trace_seed": 10056,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 112,
+      "episode_id": "rg_scored_112",
+      "profile": "sustained_degradation",
+      "trace_seed": 20056,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 113,
+      "episode_id": "rg_scored_113",
+      "profile": "transient_brownout",
+      "trace_seed": 10057,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 114,
+      "episode_id": "rg_scored_114",
+      "profile": "sustained_degradation",
+      "trace_seed": 20057,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 115,
+      "episode_id": "rg_scored_115",
+      "profile": "transient_brownout",
+      "trace_seed": 10058,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 116,
+      "episode_id": "rg_scored_116",
+      "profile": "sustained_degradation",
+      "trace_seed": 20058,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 117,
+      "episode_id": "rg_scored_117",
+      "profile": "transient_brownout",
+      "trace_seed": 10059,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 118,
+      "episode_id": "rg_scored_118",
+      "profile": "sustained_degradation",
+      "trace_seed": 20059,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 119,
+      "episode_id": "rg_scored_119",
+      "profile": "transient_brownout",
+      "trace_seed": 10060,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 120,
+      "episode_id": "rg_scored_120",
+      "profile": "sustained_degradation",
+      "trace_seed": 20060,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 121,
+      "episode_id": "rg_scored_121",
+      "profile": "transient_brownout",
+      "trace_seed": 10061,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 122,
+      "episode_id": "rg_scored_122",
+      "profile": "sustained_degradation",
+      "trace_seed": 20061,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 123,
+      "episode_id": "rg_scored_123",
+      "profile": "transient_brownout",
+      "trace_seed": 10062,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 124,
+      "episode_id": "rg_scored_124",
+      "profile": "sustained_degradation",
+      "trace_seed": 20062,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 125,
+      "episode_id": "rg_scored_125",
+      "profile": "transient_brownout",
+      "trace_seed": 10063,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 126,
+      "episode_id": "rg_scored_126",
+      "profile": "sustained_degradation",
+      "trace_seed": 20063,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 127,
+      "episode_id": "rg_scored_127",
+      "profile": "transient_brownout",
+      "trace_seed": 10064,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 128,
+      "episode_id": "rg_scored_128",
+      "profile": "sustained_degradation",
+      "trace_seed": 20064,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 129,
+      "episode_id": "rg_scored_129",
+      "profile": "transient_brownout",
+      "trace_seed": 10065,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 130,
+      "episode_id": "rg_scored_130",
+      "profile": "sustained_degradation",
+      "trace_seed": 20065,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 131,
+      "episode_id": "rg_scored_131",
+      "profile": "transient_brownout",
+      "trace_seed": 10066,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 132,
+      "episode_id": "rg_scored_132",
+      "profile": "sustained_degradation",
+      "trace_seed": 20066,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 133,
+      "episode_id": "rg_scored_133",
+      "profile": "transient_brownout",
+      "trace_seed": 10067,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 134,
+      "episode_id": "rg_scored_134",
+      "profile": "sustained_degradation",
+      "trace_seed": 20067,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 135,
+      "episode_id": "rg_scored_135",
+      "profile": "transient_brownout",
+      "trace_seed": 10068,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 136,
+      "episode_id": "rg_scored_136",
+      "profile": "sustained_degradation",
+      "trace_seed": 20068,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 137,
+      "episode_id": "rg_scored_137",
+      "profile": "transient_brownout",
+      "trace_seed": 10069,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 138,
+      "episode_id": "rg_scored_138",
+      "profile": "sustained_degradation",
+      "trace_seed": 20069,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 139,
+      "episode_id": "rg_scored_139",
+      "profile": "transient_brownout",
+      "trace_seed": 10070,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 140,
+      "episode_id": "rg_scored_140",
+      "profile": "sustained_degradation",
+      "trace_seed": 20070,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 141,
+      "episode_id": "rg_scored_141",
+      "profile": "transient_brownout",
+      "trace_seed": 10071,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 142,
+      "episode_id": "rg_scored_142",
+      "profile": "sustained_degradation",
+      "trace_seed": 20071,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 143,
+      "episode_id": "rg_scored_143",
+      "profile": "transient_brownout",
+      "trace_seed": 10072,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 144,
+      "episode_id": "rg_scored_144",
+      "profile": "sustained_degradation",
+      "trace_seed": 20072,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 145,
+      "episode_id": "rg_scored_145",
+      "profile": "transient_brownout",
+      "trace_seed": 10073,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 146,
+      "episode_id": "rg_scored_146",
+      "profile": "sustained_degradation",
+      "trace_seed": 20073,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 147,
+      "episode_id": "rg_scored_147",
+      "profile": "transient_brownout",
+      "trace_seed": 10074,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 148,
+      "episode_id": "rg_scored_148",
+      "profile": "sustained_degradation",
+      "trace_seed": 20074,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 149,
+      "episode_id": "rg_scored_149",
+      "profile": "transient_brownout",
+      "trace_seed": 10075,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 150,
+      "episode_id": "rg_scored_150",
+      "profile": "sustained_degradation",
+      "trace_seed": 20075,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 151,
+      "episode_id": "rg_scored_151",
+      "profile": "transient_brownout",
+      "trace_seed": 10076,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 152,
+      "episode_id": "rg_scored_152",
+      "profile": "sustained_degradation",
+      "trace_seed": 20076,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 153,
+      "episode_id": "rg_scored_153",
+      "profile": "transient_brownout",
+      "trace_seed": 10077,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 154,
+      "episode_id": "rg_scored_154",
+      "profile": "sustained_degradation",
+      "trace_seed": 20077,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 155,
+      "episode_id": "rg_scored_155",
+      "profile": "transient_brownout",
+      "trace_seed": 10078,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 156,
+      "episode_id": "rg_scored_156",
+      "profile": "sustained_degradation",
+      "trace_seed": 20078,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 157,
+      "episode_id": "rg_scored_157",
+      "profile": "transient_brownout",
+      "trace_seed": 10079,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 158,
+      "episode_id": "rg_scored_158",
+      "profile": "sustained_degradation",
+      "trace_seed": 20079,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 159,
+      "episode_id": "rg_scored_159",
+      "profile": "transient_brownout",
+      "trace_seed": 10080,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    },
+    {
+      "seq": 160,
+      "episode_id": "rg_scored_160",
+      "profile": "sustained_degradation",
+      "trace_seed": 20080,
+      "offered_jobs": 50,
+      "arrival_window_s": 2.0
+    }
+  ],
+  "schedule_sha256": "610f670f76c006e1fd0fce36bc4fbc5adc438a07bd52e11b4a507642d138bb40"
+}
