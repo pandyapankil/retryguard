@@ -1,0 +1,82 @@
+{
+  "experiment_id": 1,
+  "experiment_name": "canary_disposable_sdk_check",
+  "environment": "Development (disposable canary)",
+  "status_before_complete": "running",
+  "exposures": {
+    "as_of": "2026-11-28T05:57:54.668441Z",
+    "last_error_at": null,
+    "refresh_requested_at": "2026-11-28T05:57:54.604503Z",
+    "payload": {
+      "timeseries": {
+        "points": [
+          {
+            "bucket": "2026-11-28T05:00:00+00:00",
+            "new_identities": {
+              "control": 84,
+              "treatment": 66
+            }
+          }
+        ],
+        "granularity": "hour"
+      },
+      "excluded_identities": 0
+    },
+    "is_final": false
+  },
+  "results": {
+    "as_of": "2026-11-28T05:57:55.620797Z",
+    "last_error_at": null,
+    "refresh_requested_at": "2026-11-28T05:57:55.364935Z",
+    "payload": {
+      "metrics": [
+        {
+          "variants": {
+            "control": {
+              "n": 84,
+              "sum": 45.949999999999996,
+              "sum_squares": 25.582499999999985
+            },
+            "treatment": {
+              "n": 66,
+              "sum": 56.34999999999999,
+              "sum_squares": 48.412499999999994
+            }
+          },
+          "inference": {
+            "treatment": {
+              "lift": 0.5607874171530317,
+              "ci_low": 0.5068771303584825,
+              "ci_high": 0.6146977039475809,
+              "chance_to_win": 1.0
+            }
+          },
+          "metric_id": 1,
+          "conversions_timeseries": null
+        }
+      ],
+      "srm_p_value": null,
+      "exposures_timeseries": {
+        "points": [
+          {
+            "bucket": "2026-11-28T05:00:00+00:00",
+            "new_identities": {
+              "control": 84,
+              "treatment": 66
+            }
+          }
+        ],
+        "granularity": "hour"
+      }
+    },
+    "is_final": false
+  },
+  "independent_srm_check": {
+    "control_n": 84,
+    "treatment_n": 66,
+    "expected_split": "50/50",
+    "chi_square_df1": 2.16,
+    "p_value": 0.141645,
+    "native_srm_p_value": null
+  }
+}

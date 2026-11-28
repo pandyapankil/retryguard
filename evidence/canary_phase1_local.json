@@ -1,0 +1,1228 @@
+{
+  "run_id": "335e5f45",
+  "flag_name": "canary_policy",
+  "metric_event": "canary_score",
+  "total_unique_identities": 150,
+  "repeat_evaluation_check": {
+    "identifier": "canary_335e5f45_0001",
+    "initial_variant": "treatment",
+    "repeat_variant": "treatment",
+    "initial_value": "canary_treatment",
+    "repeat_value": "canary_treatment",
+    "same_arm_confirmed": true
+  },
+  "arms": {
+    "control": {
+      "count": 84,
+      "mean": 0.547024,
+      "sum": 45.95
+    },
+    "treatment": {
+      "count": 66,
+      "mean": 0.853788,
+      "sum": 56.35
+    }
+  },
+  "records": [
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0001",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0002",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0003",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0004",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0005",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0006",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0007",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0008",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0009",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "initial_10",
+      "identifier": "canary_335e5f45_0010",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0011",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0012",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0013",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0014",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0015",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0016",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0017",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0018",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0019",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0020",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0021",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0022",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0023",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0024",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0025",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0026",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0027",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0028",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0029",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0030",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0031",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0032",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0033",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0034",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0035",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0036",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0037",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0038",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0039",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0040",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0041",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0042",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0043",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0044",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0045",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0046",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0047",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0048",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0049",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0050",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0051",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0052",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0053",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0054",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0055",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0056",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0057",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0058",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0059",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0060",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0061",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0062",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0063",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0064",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0065",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0066",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0067",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0068",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0069",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0070",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0071",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0072",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0073",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0074",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0075",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0076",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0077",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0078",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0079",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0080",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0081",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0082",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0083",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0084",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0085",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0086",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0087",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0088",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0089",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0090",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0091",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0092",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0093",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0094",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0095",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0096",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0097",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0098",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0099",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0100",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0101",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0102",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0103",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0104",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0105",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0106",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0107",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0108",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0109",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0110",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0111",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0112",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0113",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0114",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.95
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0115",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0116",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0117",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0118",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0119",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0120",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0121",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0122",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0123",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0124",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0125",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0126",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0127",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0128",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0129",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0130",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0131",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0132",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0133",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0134",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0135",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0136",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.8
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0137",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0138",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0139",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0140",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0141",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0142",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.85
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0143",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.6
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0144",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0145",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.45
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0146",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.5
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0147",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.55
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0148",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.9
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0149",
+      "value": "control",
+      "variant": "control",
+      "experiment_id": 1,
+      "score": 0.65
+    },
+    {
+      "phase": "batch",
+      "identifier": "canary_335e5f45_0150",
+      "value": "canary_treatment",
+      "variant": "treatment",
+      "experiment_id": 1,
+      "score": 0.75
+    }
+  ]
+}

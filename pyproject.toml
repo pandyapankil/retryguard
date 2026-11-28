@@ -1,0 +1,18 @@
+[project]
+name = "retryguard"
+version = "0.1.0"
+description = "RetryGuard: Flagsmith Experimentation on HTTP retry budgets under dependency brownouts"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.165.0",
+    "flagsmith==6.7.0",
+    "httpx==0.29.0",
+    "matplotlib==3.11.2",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]

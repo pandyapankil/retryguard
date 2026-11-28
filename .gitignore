@@ -1,0 +1,30 @@
+# Python & uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Private secrets & environment files
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+flagsmith/flagsmith.env
+flagsmith/*.env
+
+# Local databases & runtime scratch artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.log
+tmp/
+.tmp/
+
+# OS / Editor
+.DS_Store
+*.swp
