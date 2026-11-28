@@ -149,7 +149,7 @@ uv run python runner.py --replay \
   --db-path /tmp/retryguard_replay/dev.db --csv-dir /tmp/retryguard_replay/csv
 ```
 
-Or open `http://127.0.0.1:8010` in a browser and click **Run Like-for-Like Replay** (status banner confirms `Scored Events Emitted: 0`).
+Or open `http://127.0.0.1:8010` in a browser and click **Run A vs B Comparison** (side-by-side Control vs Retry Budget) or **Run Live Flagsmith Check** (reads active `Production` flag; status banner confirms `Scored Events Emitted: 0`).
 
 ### C. Optional: Fresh Local Flagsmith Stack + Non-Scored Flagsmith Smoke Check
 

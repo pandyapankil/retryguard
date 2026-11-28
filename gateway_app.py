@@ -185,8 +185,8 @@ INDEX_HTML = """<!DOCTYPE html>
 <body>
   <div class="header">
     <div>
-      <h1>RetryGuard Gateway &amp; Like-for-Like Replay (:8010 &rarr; :8011)</h1>
-      <div class="sub">Bounded-concurrency upstream contention harness with Flagsmith Production policy resolution</div>
+      <h1>RetryGuard Gateway (:8010 &rarr; :8011)</h1>
+      <div class="sub">Compare retry policies side-by-side over real HTTP slowdowns, or test the active Flagsmith Production flag live</div>
     </div>
     <span class="pill-ok">Scored Dataset Protected &bull; Isolated DB: __DB_PATH__</span>
   </div>
@@ -200,9 +200,9 @@ INDEX_HTML = """<!DOCTYPE html>
 
   <div class="grid">
     <div class="card">
-      <h3>Like-for-Like Diagnostic Replay (Shared Trace &amp; Scales)</h3>
+      <h3>Compare Both Policies Side-by-Side (A vs B Replay)</h3>
       <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
-        Executes <code>full_jitter</code> (control) and <code>full_jitter_retry_budget</code> (20% retry cap) sequentially on the exact same trace with verified drain between runs.
+        Runs the exact same burst twice: Control (<code>full_jitter</code>) vs Treatment (<code>retry_budget</code>, 10-retry cap). Does not emit Flagsmith events.
       </div>
       <div class="form-row">
         <label>Fault Profile
@@ -218,13 +218,13 @@ INDEX_HTML = """<!DOCTYPE html>
         <label>Offered Jobs <input id="rep-jobs" type="number" value="50" min="5" max="500" /></label>
         <label>Arrival Window (s) <input id="rep-window" type="number" value="2.0" step="0.5" min="0.5" max="30" /></label>
       </div>
-      <button class="warn" id="btn-replay" onclick="runReplay()">Run Like-for-Like Replay</button>
+      <button class="warn" id="btn-replay" onclick="runReplay()">Run A vs B Comparison</button>
     </div>
 
     <div class="card">
-      <h3>Live Single-Policy Episode (Non-Scored)</h3>
+      <h3>Test Live Flagsmith Flag (Production Serving)</h3>
       <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
-        Evaluates Flagsmith Production (<code>flagsmith_prod_eval</code>, zero exposure/metric emission) or explicit policy override.
+        Asks Flagsmith Production (<code>retry_policy</code>) which rule is active right now and runs 1 burst with it (read-only, 0 scored events).
       </div>
       <div class="form-row">
         <label>Policy Source
@@ -255,13 +255,13 @@ INDEX_HTML = """<!DOCTYPE html>
           </div>
         </label>
       </div>
-      <button id="btn-live" onclick="runLive()">Run Live Episode</button>
+      <button id="btn-live" onclick="runLive()">Run Live Flagsmith Check</button>
     </div>
   </div>
 
   <div class="card">
     <div class="status-bar" id="status-line">
-      <span>Ready. Choose a profile above to run a like-for-like replay or inspect active Flagsmith Production serving.</span>
+      <span>Ready. Run an A vs B comparison or test the active Flagsmith Production flag.</span>
       <span>Scored Events Emitted: 0</span>
     </div>
     <div id="results-area"></div>
