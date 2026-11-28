@@ -26,6 +26,7 @@ tmp/
 .tmp/
 data/phase2_dev/
 data/pilot/
+data/phase4_post_eval/
 
 # OS / Editor
 .DS_Store

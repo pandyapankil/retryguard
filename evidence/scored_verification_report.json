@@ -1,0 +1,329 @@
+{
+  "identifiers": {
+    "frozen_protocol_git_rev": "2f16027439d8b758b3ffdd4a4627f1eb6b87321c",
+    "git_head_rev": "2f16027439d8b758b3ffdd4a4627f1eb6b87321c",
+    "frozen_files_unmodified": true,
+    "schedule_sha256": "610f670f76c006e1fd0fce36bc4fbc5adc438a07bd52e11b4a507642d138bb40",
+    "schedule_sha256_ok": true,
+    "project_id": 1,
+    "project_name": "retryguard",
+    "environment_name": "Production",
+    "feature_id": 2,
+    "feature_name": "retry_policy",
+    "experiment_id": 2,
+    "experiment_name": "retry_policy_budget_eval",
+    "experiment_started_at": "2026-11-28T06:30:11.425851Z"
+  },
+  "storage_and_integrity": {
+    "sqlite_csv_ok": true,
+    "sqlite_counts": {
+      "episodes": 160,
+      "jobs": 8000,
+      "attempts": 13234
+    },
+    "csv_counts": {
+      "episodes": 160,
+      "jobs": 8000,
+      "attempts": 13234
+    },
+    "value_mismatches": [],
+    "integrity_audit": {
+      "ok": true,
+      "checked_episodes": 160,
+      "violation_count": 0,
+      "violations": []
+    }
+  },
+  "decision": "HOLD_CONTROL",
+  "flagsmith_rollout_decision": "control",
+  "selected_policy": "full_jitter",
+  "selected_variant_id": null,
+  "validity_passed": true,
+  "validity_blockers": [],
+  "rule_checks": {
+    "validity_passed": true,
+    "primary_diff_ge_0_020": false,
+    "primary_ci95_low_ge_0_000": false,
+    "primary_flagsmith_chance_to_win_ge_0_95": false,
+    "guardrail_diff_le_0_050": true,
+    "guardrail_ci95_high_le_0_100": true
+  },
+  "thresholds": {
+    "primary_min_diff": 0.02,
+    "primary_min_ci95_low": 0.0,
+    "primary_min_chance_to_win": 0.95,
+    "guardrail_max_diff": 0.05,
+    "guardrail_max_ci95_high": 0.1,
+    "srm_alpha": 0.001,
+    "min_arm_n": 50,
+    "reconcile_tol": 0.0001
+  },
+  "counts_reconciliation": {
+    "scheduled_episodes": 160,
+    "local_episodes": 160,
+    "local_arms": {
+      "control": 91,
+      "treatment": 69
+    },
+    "native_exposures": {
+      "control": 91,
+      "retry_budget": 69
+    },
+    "native_excluded_identities": 0,
+    "warehouse_postgres": {
+      "exposure_distinct": 160,
+      "exposure_total_rows": 160,
+      "primary_distinct": 160,
+      "primary_total_rows": 160,
+      "guardrail_distinct": 160,
+      "guardrail_total_rows": 160
+    },
+    "warehouse_ok": true
+  },
+  "native_timestamps": {
+    "exposures_as_of": "2026-11-28T06:37:52.764654Z",
+    "exposures_refresh_requested_at": "2026-11-28T06:37:52.296682Z",
+    "results_as_of": "2026-11-28T06:37:53.354020Z",
+    "results_refresh_requested_at": "2026-11-28T06:37:52.980639Z",
+    "native_srm_p_value": null
+  },
+  "independent_srm": {
+    "control_n": 91,
+    "treatment_n": 69,
+    "total": 160,
+    "expected_control_share": 0.5,
+    "chi_square_df1": 3.025,
+    "p_value": 0.08199,
+    "alpha": 0.001,
+    "srm_detected": false
+  },
+  "metric_reconciliation": {
+    "on_time_completion_fraction": {
+      "metric_id": 2,
+      "treatment_key": "retry_budget",
+      "native_control": {
+        "n": 91,
+        "sum": 69.15999999999998,
+        "mean": 0.76
+      },
+      "native_treatment": {
+        "n": 69,
+        "sum": 45.53999999999999,
+        "mean": 0.66
+      },
+      "local_control": {
+        "n": 91,
+        "sum": 69.16,
+        "mean": 0.76
+      },
+      "local_treatment": {
+        "n": 69,
+        "sum": 45.54,
+        "mean": 0.66
+      },
+      "abs_control_mean_diff": 0.0,
+      "abs_treatment_mean_diff": 0.0,
+      "abs_control_sum_diff": 0.0,
+      "abs_treatment_sum_diff": 0.0,
+      "native_inference": {
+        "lift": -0.1315789473684209,
+        "ci_low": -0.17500134766530848,
+        "ci_high": -0.08815654707153334,
+        "chance_to_win": 1.4329509800958817e-09
+      },
+      "reconciled_within_1e_4": true
+    },
+    "upstream_requests_per_job": {
+      "metric_id": 3,
+      "treatment_key": "retry_budget",
+      "native_control": {
+        "n": 91,
+        "sum": 181.88,
+        "mean": 1.998681
+      },
+      "native_treatment": {
+        "n": 69,
+        "sum": 82.80000000000011,
+        "mean": 1.2
+      },
+      "local_control": {
+        "n": 91,
+        "sum": 181.88,
+        "mean": 1.998681
+      },
+      "local_treatment": {
+        "n": 69,
+        "sum": 82.8,
+        "mean": 1.2
+      },
+      "abs_control_mean_diff": 3.2e-07,
+      "abs_treatment_mean_diff": 0.0,
+      "abs_control_sum_diff": 0.0,
+      "abs_treatment_sum_diff": 0.0,
+      "native_inference": {
+        "lift": -0.39960413459423716,
+        "ci_low": -0.4150696549886501,
+        "ci_high": -0.3841386141998242,
+        "chance_to_win": 1.0
+      },
+      "reconciled_within_1e_4": true
+    }
+  },
+  "overall_results": {
+    "n_control": 91,
+    "n_treatment": 69,
+    "primary": {
+      "control_sum": 69.16,
+      "control_sum_squares": 54.2776,
+      "treatment_sum": 45.54,
+      "treatment_sum_squares": 30.6452,
+      "welch": {
+        "n_control": 91,
+        "n_treatment": 69,
+        "control_mean": 0.76,
+        "control_sd": 0.138082,
+        "treatment_mean": 0.66,
+        "treatment_sd": 0.093053,
+        "diff_treatment_minus_control": -0.1,
+        "se_diff": 0.018303,
+        "welch_df": 156.02,
+        "ci_95_low": -0.136154,
+        "ci_95_high": -0.063846,
+        "p_value_two_sided": 0.0
+      }
+    },
+    "guardrail": {
+      "control_sum": 181.88,
+      "control_sum_squares": 369.1712,
+      "treatment_sum": 82.8,
+      "treatment_sum_squares": 99.36,
+      "welch": {
+        "n_control": 91,
+        "n_treatment": 69,
+        "control_mean": 1.998681,
+        "control_sd": 0.250578,
+        "treatment_mean": 1.2,
+        "treatment_sd": 0.0,
+        "diff_treatment_minus_control": -0.798681,
+        "se_diff": 0.026268,
+        "welch_df": 90.0,
+        "ci_95_low": -0.850867,
+        "ci_95_high": -0.746496,
+        "p_value_two_sided": 0.0
+      }
+    },
+    "secondary_diagnostics": {
+      "control_mean_503s": 43.44,
+      "treatment_mean_503s": 12.913,
+      "treatment_mean_budget_consumed": 10,
+      "treatment_mean_budget_denied": 15.957,
+      "treatment_mean_budget_exhausted_jobs": 15.957
+    }
+  },
+  "profile_breakdown": {
+    "transient_brownout": {
+      "total_episodes": 80,
+      "n_control": 46,
+      "n_treatment": 34,
+      "primary": {
+        "control_sum": 41.08,
+        "control_sum_squares": 36.7128,
+        "treatment_sum": 25.56,
+        "treatment_sum_squares": 19.2304,
+        "welch": {
+          "n_control": 46,
+          "n_treatment": 34,
+          "control_mean": 0.893043,
+          "control_sd": 0.024301,
+          "treatment_mean": 0.751765,
+          "treatment_sd": 0.021528,
+          "diff_treatment_minus_control": -0.141279,
+          "se_diff": 0.005145,
+          "welch_df": 75.39,
+          "ci_95_low": -0.151527,
+          "ci_95_high": -0.131031,
+          "p_value_two_sided": 0.0
+        }
+      },
+      "guardrail": {
+        "control_sum": 81.04,
+        "control_sum_squares": 143.0128,
+        "treatment_sum": 40.8,
+        "treatment_sum_squares": 48.96,
+        "welch": {
+          "n_control": 46,
+          "n_treatment": 34,
+          "control_mean": 1.761739,
+          "control_sd": 0.073252,
+          "treatment_mean": 1.2,
+          "treatment_sd": 0.0,
+          "diff_treatment_minus_control": -0.561739,
+          "se_diff": 0.0108,
+          "welch_df": 45.0,
+          "ci_95_low": -0.583492,
+          "ci_95_high": -0.539986,
+          "p_value_two_sided": 0.0
+        }
+      },
+      "secondary_diagnostics": {
+        "control_mean_503s": 34.022,
+        "treatment_mean_503s": 12.941,
+        "treatment_mean_budget_consumed": 10,
+        "treatment_mean_budget_denied": 11.529,
+        "treatment_mean_budget_exhausted_jobs": 11.529
+      }
+    },
+    "sustained_degradation": {
+      "total_episodes": 80,
+      "n_control": 45,
+      "n_treatment": 35,
+      "primary": {
+        "control_sum": 28.08,
+        "control_sum_squares": 17.5648,
+        "treatment_sum": 19.98,
+        "treatment_sum_squares": 11.4148,
+        "welch": {
+          "n_control": 45,
+          "n_treatment": 35,
+          "control_mean": 0.624,
+          "control_sd": 0.031218,
+          "treatment_mean": 0.570857,
+          "treatment_sd": 0.016337,
+          "diff_treatment_minus_control": -0.053143,
+          "se_diff": 0.005411,
+          "welch_df": 69.32,
+          "ci_95_low": -0.063937,
+          "ci_95_high": -0.042349,
+          "p_value_two_sided": 0.0
+        }
+      },
+      "guardrail": {
+        "control_sum": 100.84,
+        "control_sum_squares": 226.1584,
+        "treatment_sum": 42.0,
+        "treatment_sum_squares": 50.4,
+        "welch": {
+          "n_control": 45,
+          "n_treatment": 35,
+          "control_mean": 2.240889,
+          "control_sd": 0.065221,
+          "treatment_mean": 1.2,
+          "treatment_sd": 0.0,
+          "diff_treatment_minus_control": -1.040889,
+          "se_diff": 0.009723,
+          "welch_df": 44.0,
+          "ci_95_low": -1.060483,
+          "ci_95_high": -1.021294,
+          "p_value_two_sided": 0.0
+        }
+      },
+      "secondary_diagnostics": {
+        "control_mean_503s": 53.067,
+        "treatment_mean_503s": 12.886,
+        "treatment_mean_budget_consumed": 10,
+        "treatment_mean_budget_denied": 20.257,
+        "treatment_mean_budget_exhausted_jobs": 20.257
+      }
+    }
+  }
+}

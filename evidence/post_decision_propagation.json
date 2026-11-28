@@ -1,0 +1,94 @@
+{
+  "experiment_id": 2,
+  "experiment_name": "retry_policy_budget_eval",
+  "verified_decision": "HOLD_CONTROL",
+  "rollout_payload": {
+    "rollout_decision": "control"
+  },
+  "expected_policy": "full_jitter",
+  "experiment_after_complete": {
+    "status": "completed",
+    "started_at": "2026-11-28T06:30:11.425851Z",
+    "ended_at": "2026-11-28T06:43:15.037738Z"
+  },
+  "feature_states_after_complete": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "id": 5,
+        "feature_state_value": "full_jitter",
+        "multivariate_feature_state_values": [
+          {
+            "id": 5,
+            "multivariate_feature_option": 2,
+            "percentage_allocation": 0.0
+          }
+        ],
+        "identity": null,
+        "deleted_at": null,
+        "uuid": "8ca2a1d5-b37f-4d0a-afda-f277db4e2f5d",
+        "enabled": true,
+        "created_at": "2026-11-28T06:29:21.089479Z",
+        "updated_at": "2026-11-28T06:29:21.089490Z",
+        "live_from": "2026-11-28T06:29:21.087831Z",
+        "version": 1,
+        "feature": 2,
+        "environment": 2,
+        "feature_segment": null,
+        "change_request": null,
+        "environment_feature_version": null
+      }
+    ]
+  },
+  "propagation_verified": true,
+  "first_observed_match_delay_from_ended_at_s": 74.079,
+  "gateway_post_decision_episodes": [
+    {
+      "attempt_index": 1,
+      "episode_id": "rg_post_decision_1795848266_01",
+      "timestamp_utc": "2026-11-28T06:44:29.116366+00:00",
+      "elapsed_since_ended_at_s": 74.079,
+      "scored_events_emitted": false,
+      "assigned_policy": "full_jitter",
+      "flagsmith_raw_value": "full_jitter",
+      "flagsmith_variant": "control",
+      "flagsmith_in_experiment": false,
+      "flag_eval_ms": 32.35,
+      "on_time_completion_fraction": 0.82,
+      "upstream_requests_per_job": 1.96,
+      "drain_verified": 1
+    },
+    {
+      "attempt_index": 2,
+      "episode_id": "rg_post_decision_1795848266_02",
+      "timestamp_utc": "2026-11-28T06:44:32.035432+00:00",
+      "elapsed_since_ended_at_s": 76.998,
+      "scored_events_emitted": false,
+      "assigned_policy": "full_jitter",
+      "flagsmith_raw_value": "full_jitter",
+      "flagsmith_variant": "control",
+      "flagsmith_in_experiment": false,
+      "flag_eval_ms": 109.659,
+      "on_time_completion_fraction": 0.86,
+      "upstream_requests_per_job": 1.8,
+      "drain_verified": 1
+    },
+    {
+      "attempt_index": 3,
+      "episode_id": "rg_post_decision_1795848266_03",
+      "timestamp_utc": "2026-11-28T06:44:34.978384+00:00",
+      "elapsed_since_ended_at_s": 79.941,
+      "scored_events_emitted": false,
+      "assigned_policy": "full_jitter",
+      "flagsmith_raw_value": "full_jitter",
+      "flagsmith_variant": "control",
+      "flagsmith_in_experiment": false,
+      "flag_eval_ms": 247.577,
+      "on_time_completion_fraction": 0.9,
+      "upstream_requests_per_job": 1.68,
+      "drain_verified": 1
+    }
+  ]
+}

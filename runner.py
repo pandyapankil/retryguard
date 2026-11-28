@@ -22,7 +22,7 @@ import statistics
 import sys
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -60,6 +60,8 @@ class PolicyResolution:
     flagsmith_variant: str | None
     scored_event_emitted: bool
     flagsmith_raw_value: str | None = None
+    flagsmith_in_experiment: bool | None = None
+    flag_eval_ms: float | None = None
 
 
 def generate_arrival_trace(
@@ -133,7 +135,7 @@ def resolve_episode_policy(
             "Refusing to evaluate/emit scored Production Flagsmith policy without allow_scored_production=True"
         )
 
-    if policy_source not in ("flagsmith_dev", "flagsmith_prod"):
+    if policy_source not in ("flagsmith_dev", "flagsmith_prod", "flagsmith_prod_eval"):
         raise ValueError(f"Unknown policy_source: {policy_source!r}")
 
     load_env_file_if_present()
@@ -145,16 +147,21 @@ def resolve_episode_policy(
     from flagsmith import Flagsmith
 
     api_base = os.environ.get("FLAGSMITH_API_URL", "http://localhost:8000").rstrip("/")
-    # Evaluation-only client for non-scored Phase 2 checks (enable_events=False)
+    # Evaluation-only client (enable_events=False) — never emits exposures or metric events
     client = Flagsmith(
         environment_key=env_key,
         api_url=f"{api_base}/api/v1/",
         enable_events=False,
     )
     try:
-        flag = client.get_experiment_flag(flag_name, identifier=episode_id)
+        t0 = time.monotonic()
+        flags = client.get_identity_flags(identifier=episode_id)
+        flag = flags.get_flag(flag_name)
+        eval_ms = (time.monotonic() - t0) * 1000.0
         raw_value = str(flag.value)
         variant = getattr(flag, "variant", None)
+        exp_obj = getattr(flag, "experiment", None)
+        in_exp = bool(exp_obj and getattr(exp_obj, "in_experiment", False))
         canonical = normalize_policy(raw_value)
         return PolicyResolution(
             policy_source=policy_source,
@@ -162,6 +169,8 @@ def resolve_episode_policy(
             flagsmith_variant=variant,
             scored_event_emitted=False,
             flagsmith_raw_value=raw_value,
+            flagsmith_in_experiment=in_exp,
+            flag_eval_ms=round(eval_ms, 3),
         )
     finally:
         client.close(timeout_seconds=5.0)
@@ -266,6 +275,7 @@ async def run_episode(
     csv_dir: Path | None = DEFAULT_CSV_DIR,
     bucket_ms: float = 200.0,
     notes: str = "",
+    policy_resolution_override: PolicyResolution | None = None,
 ) -> dict[str, Any]:
     """Execute one isolated real-HTTP episode and verify upstream drain."""
     ep_id = episode_id or f"ep_{uuid.uuid4().hex[:10]}"
@@ -273,7 +283,7 @@ async def run_episode(
     cfg = policy_config or PolicyConfig()
 
     # 1. Resolve policy & generate trace strictly before timed loop
-    resolution = resolve_episode_policy(
+    resolution = policy_resolution_override or resolve_episode_policy(
         episode_id=ep_id,
         policy_source=policy_source,
         explicit_policy=explicit_policy,
@@ -442,6 +452,7 @@ async def run_episode(
         "summary": summary,
         "timeline": timeline,
         "upstream_ingress": {k: v for k, v in ingress.items() if k != "records"},
+        "policy_resolution": asdict(resolution),
     }
 
 

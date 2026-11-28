@@ -1,0 +1,123 @@
+{
+  "experiment_id": 2,
+  "experiment_name": "retry_policy_budget_eval",
+  "environment": "Production",
+  "status_before_complete": "running",
+  "refresh_calls": {
+    "exposures_refresh_status": "skipped_cooldown",
+    "results_refresh_status": "skipped_cooldown"
+  },
+  "warehouse_postgres_counts": {
+    "$flag_exposure": {
+      "total_rows": 160,
+      "distinct_identifiers": 160
+    },
+    "on_time_completion_fraction": {
+      "total_rows": 160,
+      "distinct_identifiers": 160
+    },
+    "upstream_requests_per_job": {
+      "total_rows": 160,
+      "distinct_identifiers": 160
+    }
+  },
+  "exposures": {
+    "exposures": {
+      "as_of": "2026-11-28T06:37:52.764654Z",
+      "last_error_at": null,
+      "refresh_requested_at": "2026-11-28T06:37:52.296682Z",
+      "payload": {
+        "timeseries": {
+          "points": [
+            {
+              "bucket": "2026-11-28T06:00:00+00:00",
+              "new_identities": {
+                "control": 91,
+                "retry_budget": 69
+              }
+            }
+          ],
+          "granularity": "hour"
+        },
+        "excluded_identities": 0
+      },
+      "is_final": false
+    }
+  },
+  "results": {
+    "results": {
+      "as_of": "2026-11-28T06:37:53.354020Z",
+      "last_error_at": null,
+      "refresh_requested_at": "2026-11-28T06:37:52.980639Z",
+      "payload": {
+        "metrics": [
+          {
+            "variants": {
+              "control": {
+                "n": 91,
+                "sum": 69.15999999999998,
+                "sum_squares": 54.27760000000001
+              },
+              "retry_budget": {
+                "n": 69,
+                "sum": 45.53999999999999,
+                "sum_squares": 30.6452
+              }
+            },
+            "inference": {
+              "retry_budget": {
+                "lift": -0.1315789473684209,
+                "ci_low": -0.17500134766530848,
+                "ci_high": -0.08815654707153334,
+                "chance_to_win": 1.4329509800958817e-09
+              }
+            },
+            "metric_id": 2,
+            "conversions_timeseries": null
+          },
+          {
+            "variants": {
+              "control": {
+                "n": 91,
+                "sum": 181.88,
+                "sum_squares": 369.17120000000006
+              },
+              "retry_budget": {
+                "n": 69,
+                "sum": 82.80000000000011,
+                "sum_squares": 99.35999999999991
+              }
+            },
+            "inference": {
+              "retry_budget": {
+                "lift": -0.39960413459423716,
+                "ci_low": -0.4150696549886501,
+                "ci_high": -0.3841386141998242,
+                "chance_to_win": 1.0
+              }
+            },
+            "metric_id": 3,
+            "conversions_timeseries": null
+          }
+        ],
+        "srm_p_value": null,
+        "exposures_timeseries": {
+          "points": [
+            {
+              "bucket": "2026-11-28T06:00:00+00:00",
+              "new_identities": {
+                "control": 91,
+                "retry_budget": 69
+              }
+            }
+          ],
+          "granularity": "hour"
+        }
+      },
+      "is_final": false
+    }
+  },
+  "screenshots": [
+    "evidence/screenshots/flagsmith_experiment_results.png"
+  ]
+}

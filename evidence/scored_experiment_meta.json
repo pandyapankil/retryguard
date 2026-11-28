@@ -1,0 +1,63 @@
+{
+  "frozen_protocol_git_rev": "2f16027439d8b758b3ffdd4a4627f1eb6b87321c",
+  "schedule_sha256": "610f670f76c006e1fd0fce36bc4fbc5adc438a07bd52e11b4a507642d138bb40",
+  "project": {
+    "id": 1,
+    "name": "retryguard"
+  },
+  "environment": {
+    "id": 2,
+    "name": "Production"
+  },
+  "warehouse": {
+    "id": 2,
+    "warehouse_type": "postgres",
+    "status": "connected"
+  },
+  "feature": {
+    "id": 2,
+    "name": "retry_policy",
+    "type": "MULTIVARIATE",
+    "initial_value": "full_jitter",
+    "multivariate_options": [
+      {
+        "id": 2,
+        "key": "retry_budget",
+        "string_value": "full_jitter_retry_budget",
+        "default_percentage_allocation": 0.0
+      }
+    ]
+  },
+  "experiment": {
+    "id": 2,
+    "name": "retry_policy_budget_eval",
+    "status": "running",
+    "started_at": "2026-11-28T06:30:11.425851Z",
+    "metrics": [
+      {
+        "id": 2,
+        "metric": 2,
+        "metric_name": "on_time_completion_fraction",
+        "aggregation": "mean",
+        "direction": "up",
+        "expected_direction": "increase",
+        "created_at": "2026-11-28T06:30:10.606377Z"
+      },
+      {
+        "id": 3,
+        "metric": 3,
+        "metric_name": "upstream_requests_per_job",
+        "aggregation": "mean",
+        "direction": "down",
+        "expected_direction": "not_increase",
+        "created_at": "2026-11-28T06:30:10.606407Z"
+      }
+    ]
+  },
+  "experiment_rollout_verified": {
+    "status_code": 405,
+    "detail": {
+      "detail": "Method \"GET\" not allowed."
+    }
+  }
+}

@@ -35,7 +35,7 @@ GATEWAY_CSV_DIR = Path(os.environ.get("RETRYGUARD_CSV_DIR", str(DEFAULT_CSV_DIR)
 class LiveEpisodeRequest(BaseModel):
     episode_id: str | None = None
     profile: Literal["healthy", "transient_brownout", "sustained_degradation"] = "transient_brownout"
-    policy_source: Literal["explicit", "flagsmith_dev"] = "explicit"
+    policy_source: Literal["explicit", "flagsmith_dev", "flagsmith_prod_eval"] = "explicit"
     policy: Literal["full_jitter", "full_jitter_retry_budget"] = POLICY_FULL_JITTER
     flag_name: str = "retry_policy"
     trace_seed: int = Field(default=101, ge=0)

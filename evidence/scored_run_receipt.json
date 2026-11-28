@@ -1,0 +1,25 @@
+{
+  "frozen_protocol_git_rev": "2f16027439d8b758b3ffdd4a4627f1eb6b87321c",
+  "schedule_sha256": "610f670f76c006e1fd0fce36bc4fbc5adc438a07bd52e11b4a507642d138bb40",
+  "experiment_id": 2,
+  "started_utc": "2026-11-28T06:30:51.475509+00:00",
+  "finished_utc": "2026-11-28T06:37:44.906985+00:00",
+  "wall_seconds": 413.43,
+  "total_scheduled": 160,
+  "observed_arm_counts": {
+    "retry_budget": 69,
+    "control": 91
+  },
+  "drift_warnings": 0,
+  "integrity_audit": {
+    "ok": true,
+    "checked_episodes": 160,
+    "violation_count": 0,
+    "violations": []
+  },
+  "csv_exports": {
+    "episodes": "evidence/scored_data/episodes.csv",
+    "jobs": "evidence/scored_data/jobs.csv",
+    "attempts": "evidence/scored_data/attempts.csv"
+  }
+}
