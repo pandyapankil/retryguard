@@ -212,12 +212,12 @@ INDEX_HTML = """<!DOCTYPE html>
       </div>
       <div class="ab-grid">
         <div class="ab-pill a">
-          <strong>A &middot; Control (<code>full_jitter</code>)</strong>
-          Up to 4 retries/job &middot; no shared pool cap
+          <strong>A &middot; Normal Retries (<code>full_jitter</code>)</strong>
+          Control &middot; up to 4 retries/job, no pool cap
         </div>
         <div class="ab-pill b">
-          <strong>B &middot; Treatment (<code>retry_budget</code>)</strong>
-          Up to 4 retries/job &middot; 10-retry pool cap
+          <strong>B &middot; 10-Retry Cap (<code>retry_budget</code>)</strong>
+          Treatment &middot; shares 10 retries across the wave
         </div>
       </div>
       <div class="form-row">
@@ -249,7 +249,7 @@ INDEX_HTML = """<!DOCTYPE html>
       <div class="form-row">
         <label>Flagsmith Environment
           <select id="live-source">
-            <option value="flagsmith_prod_eval" selected>Production (Exp #2 winner)</option>
+            <option value="flagsmith_prod_eval" selected>Production (live flag)</option>
             <option value="flagsmith_dev">Development (sandbox)</option>
           </select>
         </label>
@@ -383,9 +383,15 @@ INDEX_HTML = """<!DOCTYPE html>
         </div>`;
     }
 
+    function policyLabel(pol) {
+      if (pol === 'full_jitter') return 'Normal Retries (<code>full_jitter</code>)';
+      if (pol === 'full_jitter_retry_budget') return '10-Retry Cap (<code>retry_budget</code>)';
+      return pol;
+    }
+
     function summaryRow(s) {
       return `<tr>
-        <td><strong>${s.assigned_policy}</strong> <span style="color:#94a3b8;font-size:0.78rem;">(${s.policy_source})</span></td>
+        <td><strong>${policyLabel(s.assigned_policy)}</strong></td>
         <td>${s.offered_jobs}</td>
         <td><strong>${s.on_time_completions}/${s.offered_jobs}</strong> (${(s.on_time_completion_fraction * 100).toFixed(1)}%)</td>
         <td>${s.upstream_total_ingress} (${s.upstream_requests_per_job.toFixed(2)} req/job)</td>
@@ -425,7 +431,7 @@ INDEX_HTML = """<!DOCTYPE html>
             <tbody>${summaryRow(s)}</tbody>
           </table>
           <div class="charts-grid">
-            ${renderChart('Live Flagsmith Result — ' + s.assigned_policy, `${s.profile} | ${s.on_time_completions}/${s.offered_jobs} on-time`, data.timeline, scale)}
+            ${renderChart('Live Flagsmith Result — ' + (s.assigned_policy === 'full_jitter' ? 'Normal Retries (full_jitter)' : '10-Retry Cap (retry_budget)'), `${s.profile} | ${s.on_time_completions}/${s.offered_jobs} on-time`, data.timeline, scale)}
           </div>
         `;
       } catch (err) {
@@ -491,8 +497,8 @@ INDEX_HTML = """<!DOCTYPE html>
             </tbody>
           </table>
           <div class="charts-grid">
-            ${renderChart('Option A: full_jitter (Control)', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
-            ${renderChart('Option B: retry_budget (10-Retry Cap)', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
+            ${renderChart('Option A: Normal Retries (full_jitter)', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
+            ${renderChart('Option B: 10-Retry Cap (retry_budget)', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
           </div>
         `;
       } catch (err) {
@@ -519,7 +525,7 @@ def _render_scored_summary_cards(summary: dict[str, Any] | None) -> str:
     return f"""
       <div class="kpi">
         <div class="k-label">Official Flagsmith Exp #{summary['experiment_id']} Verdict</div>
-        <div class="k-val k-hold">{summary['decision']} &rarr; {summary['selected_policy']}</div>
+        <div class="k-val k-hold">{summary['decision']} &rarr; Normal Retries ({summary['selected_policy']})</div>
         <div class="k-sub">{summary['n_control'] + summary['n_treatment']} waves ({summary['n_control']} Control vs {summary['n_treatment']} Cap) &bull; fair split p={summary['srm_p_value']:.4f}</div>
       </div>
       <div class="kpi">
