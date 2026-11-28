@@ -24,6 +24,8 @@ flagsmith/*.env
 *.log
 tmp/
 .tmp/
+data/phase2_dev/
+data/pilot/
 
 # OS / Editor
 .DS_Store
