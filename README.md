@@ -4,11 +4,11 @@
 >
 > **RetryGuard** uses **Flagsmith Experimentation** (`flagsmith:2.295.2` + PostgreSQL warehouse) over **real loopback TCP contention** between two FastAPI services (`gateway_app.py` `:8010` → bounded `upstream_service.py` `:8011`, `160` isolated episodes, `8,000` scripted HTTP jobs, `13,234` attempts—not mocked responses).
 >
-> **Result:** Adding a **20% per-episode retry budget** (`full_jitter_retry_budget`) cut upstream load by **40.0%** (`-0.799 req/job`)—**but dropped on-time completion by `10.0 pp`** (`0.7600 → 0.6600`, Flagsmith `chance_to_win = 1.43e-9`). Following our pre-registered rule, Flagsmith ended Experiment `#2` with **`HOLD_CONTROL`** and served **`full_jitter` (`control`)** automatically.
+> **Result:** Adding a **20% per-episode retry budget** (`full_jitter_retry_budget`) cut total upstream ingress by **40.0%** (`-0.799 req/job`; `~80%` fewer retries)—**but dropped on-time completion by `10.0 pp`** (`0.7600 → 0.6600`, Flagsmith `chance_to_win = 1.43e-9`). Following our pre-registered rule, Flagsmith ended Experiment `#2` with **`HOLD_CONTROL`** and served **`full_jitter` (`control`)** automatically.
 
 [![Frozen Protocol](https://img.shields.io/badge/Protocol-v1.0.0_(2f16027)-1f2937)](EXPERIMENT_PROTOCOL.md)
 [![Experiment Verdict](https://img.shields.io/badge/Verdict-HOLD__CONTROL_(full__jitter)-d97706)](evidence/scored_verification_report.json)
-[![Reproducibility](https://img.shields.io/badge/Offline_Report-report.py-2563eb)](report.py)
+[![Reproducibility](https://img.shields.io/badge/Offline_Verifier-verify__experiment.py-2563eb)](verify_experiment.py)
 
 ---
 
@@ -40,7 +40,7 @@ Retry budgets cap retries across a client pool so failing callers do not amplify
 **Workload & Policies (Real TCP Contention, Scripted Repeatability):**
 160 isolated episodes execute real HTTP/1.1 bursts (`50` scheduled jobs over `2.0 s` = `25 req/s`) against a concurrency- and queue-bounded FastAPI upstream (`base = 6` workers, `max_queue = 8`, `fault = 2` workers, real `asyncio` FIFO admission queue, real socket connections and timeouts, draining `active == 0 && queued == 0` via `/metrics/drain` between episodes). Traffic is scripted so both arms face deterministic micro-bursts and the causal mechanism is reproducible:
 
-- **Control (`full_jitter`):** AWS-style full-jitter exponential backoff (`max_attempts = 4`, `base_backoff_s = 0.04`, `max_backoff_s = 0.32`, `connect/pool/write = 0.25s`, `read = 0.40s`, `job_deadline_s = 1.25`).
+- **Control (`full_jitter`, per-job cap only):** AWS-style full-jitter exponential backoff (`max_attempts = 4`, `base_backoff_s = 0.04`, `max_backoff_s = 0.32`, `connect/pool/write = 0.25s`, `read = 0.40s`, `job_deadline_s = 1.25`).
 - **Treatment (`full_jitter_retry_budget`, key `retry_budget`):** Identical timeouts, jitter, attempt cap, and `1.25s` deadline — plus a **shared per-episode token cap** of `round(50 × 0.20) = 10` retries (`1.20` max requests/job). First attempts bypass the budget; once `0` tokens remain, retries fail immediately (`budget_exhausted`).
 
 **Frozen Protocol & Pre-Registered Rule ([`2f16027`](EXPERIMENT_PROTOCOL.md), [`scored_schedule.json`](protocol/scored_schedule.json), `schedule_sha256: 610f670f76c006e1fd0fce36bc4fbc5adc438a07bd52e11b4a507642d138bb40`):**
@@ -68,7 +68,7 @@ Executed all `160` frozen episodes against Flagsmith `Production` (`control = 91
 | Metric (Unit) | `full_jitter` Mean (SD) | `retry_budget` Mean (SD) | $\Delta$ (`T − C`) [95% Welch CI] | Flagsmith Native (`Lift` / `CrI` / `P(win)`) | Rule Check |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **`on_time_completion_fraction`** (`[0,1]`) | `0.7600` (`0.1381`) | `0.6600` (`0.0931`) | **`-0.1000`** (`-10.0 pp`)<br>`[-0.1362, -0.0638]` | `-13.16%` (`[-17.50%, -8.82%]`)<br>`chance_to_win = 1.43e-9` | **FAILS** ($\ge +0.020$, CI $\ge 0$, $P \ge 0.95$) |
-| **`upstream_requests_per_job`** (`req/job`) | `1.9987` (`0.2506`) | `1.2000` (`0.0000`) | **`-0.7987`** (`-40.0%`)<br>`[-0.8509, -0.7465]` | `-39.96%` (`[-41.51%, -38.41%]`)<br>`chance_to_win = 1.000` | **PASSES** ($\le +0.050$, CI $\le +0.100$) |
+| **`upstream_requests_per_job`** (`req/job`) | `1.9987` (`0.2506`) | `1.2000` (`0.0000`) | **`-0.7987`** (`-40.0%` total ingress; `~80%` fewer retries)<br>`[-0.8509, -0.7465]` | `-39.96%` (`[-41.51%, -38.41%]`)<br>`chance_to_win = 1.000` | **PASSES** ($\le +0.050$, CI $\le +0.100$) |
 
 ### Predefined Fault-Profile Diagnostic Breakdown
 
@@ -81,8 +81,8 @@ Executed all `160` frozen episodes against Flagsmith `Production` (`control = 91
 
 ![Aligned Scored Timeline Across Profiles and Arms](evidence/figures/fig1_diagnostic_timeline.png)
 
-1. **Starving recovery & tail capacity:** Under `transient_brownout`, `retry_budget` spends all `10` retry tokens by `~1.8 s` (`0.00` retries after `2.0 s`) right before workers restore `2 → 6`, while `full_jitter` completes `~7.0` recoveries during `2.0–2.2 s`. Under `sustained_degradation`, `retry_budget` eliminates `75.7%` of HTTP 503s (`53.1 → 12.9`) and `46.4%` of ingress (`2.24 → 1.20 req/job`), yet still loses `-5.3 pp` because `20.26` denied jobs forfeit open `2.0–3.2 s` tail worker slots after new arrivals stop.
-2. **Zero-cost `503` load shedding in [`upstream_service.py`](upstream_service.py):** Rejecting excess requests with `HTTP 503` returns immediately before acquiring a worker slot (`~0 ms` upstream work cost), so unbounded retries never reduced upstream goodput. Under real admission CPU/lock contention or DB pool thrashing, excess ingress can flip that trade-off.
+1. **Starving recovery & tail capacity:** Under `transient_brownout`, `retry_budget` gains `+2.3` first-attempt on-time completions per `50` jobs (`33.3 → 35.6`), **but loses `9.4` retried on-time completions (`11.4 → 2.0`)**, netting **`-7.1` fewer jobs on time (`44.7 → 37.6`)** because all `10` retry tokens exhaust around `1.8 s` right before workers recover `2 → 6` at `2.0 s`. Under `sustained_degradation`, `retry_budget` eliminates `75.7%` of HTTP 503s (`53.1 → 12.9`) and `46.4%` of total ingress (`2.24 → 1.20 req/job`, `62.0 → 10.0` retries/ep), yet still loses `-5.3 pp` because `20.26` denied jobs forfeit open `2.0–3.2 s` tail worker slots after new arrivals stop. *(Note: bars in `fig1` bin client-side dispatch timestamps for `observed_upstream = 1`, whereas headline `upstream_requests_per_job` uses upstream `:8011` ingress counters.)*
+2. **Zero-cost `503` load shedding in [`upstream_service.py`](upstream_service.py):** Rejecting excess requests with `HTTP 503` returns immediately before acquiring a worker slot (`~0 ms` upstream work cost), so extra retries (`full_jitter` holds a per-job cap of `4` attempts and `1.25 s` deadline) never reduced upstream goodput. Under real admission CPU/lock contention or DB pool thrashing, excess ingress can flip that trade-off.
 3. **Static cap vs. sliding retry budgets in [`policies.py`](policies.py):** `SharedRetryBudget` models a non-replenishing `10`-token per-episode cap (`20%` of `50` jobs) rather than an Envoy/Google-SRE success-replenished sliding ratio. Testing a replenishing `retry_budget_sliding` arm and non-zero `503` admission cost is the clear next `Protocol v2` step—not extrapolated from this `HOLD_CONTROL` verdict.
 
 ---
@@ -95,9 +95,9 @@ Executed all `160` frozen episodes against Flagsmith `Production` (`control = 91
 - **Regenerated Figures & Manifest:** [`fig1_diagnostic_timeline.png`](evidence/figures/fig1_diagnostic_timeline.png) · [`fig2_profile_outcomes.png`](evidence/figures/fig2_profile_outcomes.png) · [`report_manifest.json`](evidence/figures/report_manifest.json)
 
 <details>
-<summary>View Flagsmith Native Experiment #2 Results & Gateway Diagnostic Replay Screenshots</summary>
+<summary>View Flagsmith Native Experiment #2 Results (Pre-Completion Snapshot while Running) & Gateway Diagnostic Replay</summary>
 
-| Flagsmith Native Experiment `#2` Results | Gateway Diagnostic Replay (`:8010`) |
+| Flagsmith Native Experiment `#2` Results (Pre-Completion `Running` Snapshot at `06:37 UTC`, Prior to Ending on `Control`) | Gateway Diagnostic Replay (`:8010`) |
 | :---: | :---: |
 | ![Flagsmith Native Results](evidence/screenshots/flagsmith_experiment_results.png) | ![Gateway Diagnostic Replay](evidence/screenshots/gateway_diagnostic_replay_demo.png) |
 
@@ -109,7 +109,7 @@ Executed all `160` frozen episodes against Flagsmith `Production` (`control = 91
 
 ### Prerequisites & Sample Environment
 
-- **Required for offline report, tests, and local HTTP replay:** Python `>=3.12` and [`uv`](https://docs.astral.sh/uv/).
+- **Required for offline verification, report regeneration, tests, and local HTTP replay:** Python `>=3.12` and [`uv`](https://docs.astral.sh/uv/).
 - **Required only to spin up a fresh local Flagsmith instance:** Docker + Docker Compose v2 and [Flagsmith CLI v2](https://docs.flagsmith.com/clients/cli). Note that a fresh Compose volume starts empty without Experiment `#2`; historical Flagsmith outputs are preserved in [`evidence/scored_native_snapshot.json`](evidence/scored_native_snapshot.json) and [`evidence/scored_data/`](evidence/scored_data/).
 - Sample configuration templates (no real secrets stored in git): [`.env.example`](.env.example) and [`flagsmith/flagsmith.env.example`](flagsmith/flagsmith.env.example).
 
@@ -119,17 +119,18 @@ Install locked Python dependencies (`pyproject.toml` + `uv.lock`):
 uv sync --dev
 ```
 
-### A. Offline Report Regeneration & Automated Tests (Zero Docker / Zero Secrets)
+### A. Offline Independent Verification, Figures & Tests (Zero Docker / Zero Secrets)
 
-Regenerate both PNG/SVG figures and `report_manifest.json` cleanly from checked-in CSVs, frozen protocol, and verification report, then run all tests:
+Independently recompute all `160`-episode / `8,000`-job / `13,234`-attempt integrity checks, arm counts (`91` vs `69`), SRM ($\chi^2_1 = 3.025, p = 0.08199$), Welch 95% CIs, Flagsmith snapshot reconciliation (`<= 1e-4`), and **`HOLD_CONTROL`** directly from the checked-in CSVs (`mode=csv_only`), regenerate both PNG/SVG figures, and run the test suite:
 
 ```bash
+uv run python verify_experiment.py --csv-only
 rm -rf evidence/figures
 uv run python report.py
 uv run pytest -v
 ```
 
-Expected: `report.py` exits `0` writing 5 files to `evidence/figures/` (`"decision": "HOLD_CONTROL"`, `"selected_policy": "full_jitter"`); `uv run pytest -v` passes **15/15** tests.
+Expected: `verify_experiment.py --csv-only` prints `Validity passed: True | blockers=[]` and `Decision: HOLD_CONTROL | rollout=control | policy=full_jitter` cleanly without modifying checked-in files; `report.py` writes 5 files to `evidence/figures/`; `uv run pytest -v` passes **17/17** tests.
 
 ### B. Local Upstream + Gateway & Repeatable Diagnostic Replay (`:8011` / `:8010`)
 
@@ -150,19 +151,20 @@ uv run python runner.py --replay \
 
 Or open `http://127.0.0.1:8010` in a browser and click **Run Like-for-Like Replay** (status banner confirms `Scored Events Emitted: 0`).
 
-### C. Optional: Fresh Local Flagsmith Stack + Non-Scored Smoke Check (`Development` Only)
+### C. Optional: Fresh Local Flagsmith Stack + Non-Scored Flagsmith Smoke Check
 
-To boot self-hosted Flagsmith (`:8000` / `:8001`), connect its Postgres warehouse, and run an isolated local smoke episode:
+To boot self-hosted Flagsmith (`:8000` / `:8001`), seed the `retry_policy` flag, and run an isolated Flagsmith-backed HTTP smoke episode against `:8011` (`enable_events=False`, zero scored events):
 
 ```bash
 ./scripts/setup_flagsmith.sh
 set -a && source flagsmith/flagsmith.env && set +a
 
-# Isolated non-scored healthy smoke check via HTTP (:8011)
+# Evaluates live Flagsmith `retry_policy` in Development against :8011 without emitting scored events
 uv run python runner.py \
-  --profile healthy --policy-source explicit --policy full_jitter \
+  --profile healthy --policy-source flagsmith_dev \
   --seed 101 --offered-jobs 20 --arrival-window-s 1.0 \
   --db-path /tmp/retryguard_smoke/dev.db --csv-dir /tmp/retryguard_smoke/csv
 ```
 
-Expected smoke JSON output includes `"profile": "healthy"`, `"offered_jobs": 20`, `"on_time_completion_fraction": 1.0`, `"upstream_requests_per_job": 1.0`, `"scored_event_emitted": 0`, `"drain_verified": 1`.
+*(Swap `--policy-source flagsmith_prod_eval` when running against an initialized `Production` environment to verify read-only `Production` serving with `enable_events=False`.)*
+Expected smoke JSON output includes `"profile": "healthy"`, `"policy_source": "flagsmith_dev"`, `"assigned_policy": "full_jitter"`, `"offered_jobs": 20`, `"on_time_completion_fraction": 1.0`, `"upstream_requests_per_job": 1.0`, `"scored_event_emitted": 0`, `"drain_verified": 1`.

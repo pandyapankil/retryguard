@@ -3,7 +3,7 @@
 
 Reconciles:
 1. Frozen Phase 3 protocol integrity (git diff + schedule_sha256)
-2. Local SQLite <-> CSV 1:1 row and metric agreement + run integrity audit
+2. Local CSV telemetry (plus SQLite <-> CSV 1:1 agreement when local .db is present) + run integrity audit
 3. Read-only Postgres warehouse event counts (no missing/duplicate exposures or metrics)
 4. Native Flagsmith exposures, exclusions, metric n/sum/mean within 1e-4 precision
 5. Independent SRM chi-square check + 95% Welch CIs (overall + Profile A/B breakdowns)
@@ -23,7 +23,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from integrity import check_run_integrity_from_db, compute_srm, welch_diff_ci
+from integrity import (
+    check_run_integrity_from_csvs,
+    check_run_integrity_from_db,
+    compute_srm,
+    welch_diff_ci,
+)
 from policies import POLICY_FULL_JITTER, POLICY_RETRY_BUDGET
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -99,6 +104,23 @@ def _check_frozen_protocol(protocol_path: Path, repo_root: Path) -> dict[str, An
     }
 
 
+def _load_csv_telemetry(csv_dir: Path) -> tuple[list[dict[str, Any]], int, int]:
+    ep_csv_path = csv_dir / "episodes.csv"
+    job_csv_path = csv_dir / "jobs.csv"
+    att_csv_path = csv_dir / "attempts.csv"
+    for p in (ep_csv_path, job_csv_path, att_csv_path):
+        if not p.is_file():
+            raise FileNotFoundError(f"Required telemetry CSV not found: {p}")
+
+    with ep_csv_path.open(encoding="utf-8", newline="") as fh:
+        csv_eps = sorted(csv.DictReader(fh), key=lambda r: (r.get("created_utc", ""), r["episode_id"]))
+    with job_csv_path.open(encoding="utf-8", newline="") as fh:
+        csv_job_count = sum(1 for _ in csv.DictReader(fh))
+    with att_csv_path.open(encoding="utf-8", newline="") as fh:
+        csv_att_count = sum(1 for _ in csv.DictReader(fh))
+    return csv_eps, csv_job_count, csv_att_count
+
+
 def _reconcile_sqlite_and_csv(db_path: Path, csv_dir: Path) -> dict[str, Any]:
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
@@ -106,21 +128,12 @@ def _reconcile_sqlite_and_csv(db_path: Path, csv_dir: Path) -> dict[str, Any]:
         job_count = int(conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0])
         att_count = int(conn.execute("SELECT COUNT(*) FROM attempts").fetchone()[0])
 
-    ep_csv_path = csv_dir / "episodes.csv"
-    job_csv_path = csv_dir / "jobs.csv"
-    att_csv_path = csv_dir / "attempts.csv"
-
-    with ep_csv_path.open(encoding="utf-8") as fh:
-        csv_eps = list(csv.DictReader(fh))
-    with job_csv_path.open(encoding="utf-8") as fh:
-        csv_jobs = list(csv.DictReader(fh))
-    with att_csv_path.open(encoding="utf-8") as fh:
-        csv_atts = list(csv.DictReader(fh))
+    csv_eps, csv_job_count, csv_att_count = _load_csv_telemetry(csv_dir)
 
     counts_match = (
         len(csv_eps) == len(ep_rows)
-        and len(csv_jobs) == job_count
-        and len(csv_atts) == att_count
+        and csv_job_count == job_count
+        and csv_att_count == att_count
     )
 
     csv_by_id = {r["episode_id"]: r for r in csv_eps}
@@ -139,12 +152,26 @@ def _reconcile_sqlite_and_csv(db_path: Path, csv_dir: Path) -> dict[str, Any]:
             value_mismatches.append(f"guardrail_mismatch:{eid}")
 
     return {
+        "mode": "sqlite_and_csv",
         "ok": counts_match and len(value_mismatches) == 0,
         "sqlite_counts": {"episodes": len(ep_rows), "jobs": job_count, "attempts": att_count},
-        "csv_counts": {"episodes": len(csv_eps), "jobs": len(csv_jobs), "attempts": len(csv_atts)},
+        "csv_counts": {"episodes": len(csv_eps), "jobs": csv_job_count, "attempts": csv_att_count},
         "counts_match": counts_match,
         "value_mismatches": value_mismatches,
         "episodes": ep_rows,
+    }
+
+
+def _prepare_csv_only(csv_dir: Path) -> dict[str, Any]:
+    csv_eps, csv_job_count, csv_att_count = _load_csv_telemetry(csv_dir)
+    return {
+        "mode": "csv_only",
+        "ok": True,
+        "sqlite_counts": None,
+        "csv_counts": {"episodes": len(csv_eps), "jobs": csv_job_count, "attempts": csv_att_count},
+        "counts_match": None,
+        "value_mismatches": [],
+        "episodes": csv_eps,
     }
 
 
@@ -450,9 +477,10 @@ def run_verification(
     protocol_path: Path = DEFAULT_PROTOCOL_PATH,
     meta_path: Path = DEFAULT_META_PATH,
     snapshot_path: Path = DEFAULT_SNAPSHOT_PATH,
-    db_path: Path = DEFAULT_DB_PATH,
+    db_path: Path | None = DEFAULT_DB_PATH,
     csv_dir: Path = DEFAULT_CSV_DIR,
-    report_out: Path = DEFAULT_REPORT_OUT,
+    report_out: Path | None = None,
+    csv_only: bool = False,
 ) -> dict[str, Any]:
     prot_check = _check_frozen_protocol(protocol_path, ROOT_DIR)
     protocol = prot_check["protocol"]
@@ -462,18 +490,28 @@ def run_verification(
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
 
-    sqlite_csv = _reconcile_sqlite_and_csv(db_path, csv_dir)
-    integrity_audit = check_run_integrity_from_db(
-        db_path,
-        expected_episode_ids=expected_ids,
-        expect_non_scored=False,
-    )
+    use_sqlite = (not csv_only) and (db_path is not None) and db_path.is_file()
+    if use_sqlite:
+        assert db_path is not None
+        storage_check = _reconcile_sqlite_and_csv(db_path, csv_dir)
+        integrity_audit = check_run_integrity_from_db(
+            db_path,
+            expected_episode_ids=expected_ids,
+            expect_non_scored=False,
+        )
+    else:
+        storage_check = _prepare_csv_only(csv_dir)
+        integrity_audit = check_run_integrity_from_csvs(
+            csv_dir,
+            expected_episode_ids=expected_ids,
+            expect_non_scored=False,
+        )
 
     eval_out = evaluate_experiment_evidence(
-        episodes=sqlite_csv["episodes"],
+        episodes=storage_check["episodes"],
         scheduled_episodes=scheduled_episodes,
         integrity_audit=integrity_audit,
-        sqlite_csv_ok=sqlite_csv["ok"],
+        sqlite_csv_ok=storage_check["ok"],
         frozen_protocol_ok=prot_check["ok"],
         native_snapshot=snapshot,
         meta=meta,
@@ -496,28 +534,38 @@ def run_verification(
             "experiment_started_at": meta["experiment"]["started_at"],
         },
         "storage_and_integrity": {
-            "sqlite_csv_ok": sqlite_csv["ok"],
-            "sqlite_counts": sqlite_csv["sqlite_counts"],
-            "csv_counts": sqlite_csv["csv_counts"],
-            "value_mismatches": sqlite_csv["value_mismatches"],
+            "verification_mode": storage_check["mode"],
+            "sqlite_csv_ok": storage_check["ok"],
+            "sqlite_counts": storage_check["sqlite_counts"],
+            "csv_counts": storage_check["csv_counts"],
+            "value_mismatches": storage_check["value_mismatches"],
             "integrity_audit": integrity_audit,
         },
         **eval_out,
     }
-    report_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if report_out is not None:
+        report_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
 def _print_summary(report: dict[str, Any]) -> None:
     ident = report["identifiers"]
+    st = report["storage_and_integrity"]
     cr = report["counts_reconciliation"]
     srm = report["independent_srm"]
     ov = report["overall_results"]
     pw = ov["primary"]["welch"]
     gw = ov["guardrail"]["welch"]
-    print(f"=== RetryGuard Phase 4 Verification (exp_id={ident['experiment_id']}, rev={ident['frozen_protocol_git_rev'][:10]}) ===")
+    print(
+        f"=== RetryGuard Phase 4 Verification (exp_id={ident['experiment_id']}, "
+        f"rev={ident['frozen_protocol_git_rev'][:10]}, mode={st['verification_mode']}) ==="
+    )
     print(f"Decision: {report['decision']} | rollout={report['flagsmith_rollout_decision']} | policy={report['selected_policy']}")
     print(f"Validity passed: {report['validity_passed']} | blockers={report['validity_blockers']}")
+    print(
+        f"Integrity: episodes={st['csv_counts']['episodes']}, jobs={st['csv_counts']['jobs']}, "
+        f"attempts={st['csv_counts']['attempts']}, violations={st['integrity_audit']['violation_count']}"
+    )
     print(
         f"Counts: scheduled={cr['scheduled_episodes']} local={cr['local_arms']} "
         f"native_exp={cr['native_exposures']} excluded={cr['native_excluded_identities']} "
@@ -557,7 +605,8 @@ def main() -> int:
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT_PATH)
     parser.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     parser.add_argument("--csv-dir", type=Path, default=DEFAULT_CSV_DIR)
-    parser.add_argument("--out", type=Path, default=DEFAULT_REPORT_OUT)
+    parser.add_argument("--csv-only", action="store_true", help="Verify offline strictly from checked-in CSVs without reading SQLite")
+    parser.add_argument("--out", type=Path, default=None, help="Optional path to write verification JSON (e.g. /tmp/verify.json)")
     args = parser.parse_args()
 
     report = run_verification(
@@ -567,6 +616,7 @@ def main() -> int:
         db_path=args.db_path,
         csv_dir=args.csv_dir,
         report_out=args.out,
+        csv_only=args.csv_only,
     )
     _print_summary(report)
     return 0 if report["validity_passed"] else 1

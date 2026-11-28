@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-11-28T11:02:03.562418+00:00",
+  "generated_utc": "2026-11-28T11:17:29.564929+00:00",
   "command": "/home/user/personal/togglewars/.venv/bin/python report.py",
   "decision": "HOLD_CONTROL",
   "selected_policy": "full_jitter",

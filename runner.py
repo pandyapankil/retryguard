@@ -523,7 +523,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=101)
     parser.add_argument("--offered-jobs", type=int, default=60)
     parser.add_argument("--arrival-window-s", type=float, default=3.0)
-    parser.add_argument("--policy-source", choices=("explicit", "flagsmith_dev"), default="explicit")
+    parser.add_argument("--policy-source", choices=("explicit", "flagsmith_dev", "flagsmith_prod_eval"), default="explicit")
     parser.add_argument("--policy", choices=(POLICY_FULL_JITTER, POLICY_RETRY_BUDGET), default=POLICY_FULL_JITTER)
     parser.add_argument("--flag-name", default="retry_policy")
     parser.add_argument("--replay", action="store_true", help="Run like-for-like non-scored diagnostic replay for both policies")

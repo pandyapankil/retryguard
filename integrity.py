@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import csv
 import math
 import sqlite3
 import statistics
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +76,58 @@ def check_episode_integrity(
     return violations
 
 
+def _audit_episode_records(
+    ep_rows: list[dict[str, Any]],
+    jobs_by_ep: dict[str, list[dict[str, Any]]],
+    atts_by_ep: dict[str, list[dict[str, Any]]],
+    *,
+    expected_episode_ids: list[str] | None,
+    max_drift_ms: float,
+    max_mean_drift_ms: float,
+    expect_non_scored: bool,
+    allowed_policies: tuple[str, ...],
+) -> dict[str, Any]:
+    violations: list[str] = []
+    ep_by_id = {r["episode_id"]: r for r in ep_rows}
+
+    if expected_episode_ids is not None:
+        expected_set = set(expected_episode_ids)
+        missing = [eid for eid in expected_episode_ids if eid not in ep_by_id]
+        extra = [eid for eid in ep_by_id if eid not in expected_set]
+        if missing:
+            violations.append(f"missing_episodes: {len(missing)} (sample={missing[:5]})")
+        if extra:
+            violations.append(f"unexpected_extra_episodes: {len(extra)} (sample={extra[:5]})")
+
+    target_eps = (
+        [ep_by_id[eid] for eid in expected_episode_ids if eid in ep_by_id]
+        if expected_episode_ids is not None
+        else ep_rows
+    )
+
+    for ep in target_eps:
+        eid = ep["episode_id"]
+        if ep["assigned_policy"] not in allowed_policies:
+            violations.append(f"{eid}: unexpected_policy={ep['assigned_policy']}")
+        violations.extend(
+            check_episode_integrity(
+                ep,
+                jobs_by_ep.get(eid, []),
+                atts_by_ep.get(eid, []),
+                max_drift_ms=max_drift_ms,
+                max_mean_drift_ms=max_mean_drift_ms,
+                expect_non_scored=expect_non_scored,
+            )
+        )
+
+    return {
+        "ok": len(violations) == 0,
+        "checked_episodes": len(target_eps),
+        "violation_count": len(violations),
+        "violations": violations,
+    }
+
+
 def check_run_integrity_from_db(
     db_path: Path,
     *,
@@ -84,49 +138,73 @@ def check_run_integrity_from_db(
     allowed_policies: tuple[str, ...] = (POLICY_FULL_JITTER, POLICY_RETRY_BUDGET),
 ) -> dict[str, Any]:
     """Audit episodes, jobs, attempts, missing work, drift, and drain status from SQLite."""
-    violations: list[str] = []
+    if not db_path.is_file():
+        raise FileNotFoundError(f"SQLite database not found: {db_path}")
+
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
         ep_rows = [dict(r) for r in conn.execute("SELECT * FROM episodes ORDER BY created_utc, episode_id").fetchall()]
-        ep_by_id = {r["episode_id"]: r for r in ep_rows}
+        jobs_by_ep: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for r in conn.execute("SELECT * FROM jobs").fetchall():
+            d = dict(r)
+            jobs_by_ep[d["episode_id"]].append(d)
+        atts_by_ep: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for r in conn.execute("SELECT * FROM attempts").fetchall():
+            d = dict(r)
+            atts_by_ep[d["episode_id"]].append(d)
 
-        if expected_episode_ids is not None:
-            missing = [eid for eid in expected_episode_ids if eid not in ep_by_id]
-            extra = [eid for eid in ep_by_id if eid not in set(expected_episode_ids)]
-            if missing:
-                violations.append(f"missing_episodes: {len(missing)} (sample={missing[:5]})")
-            if extra:
-                violations.append(f"unexpected_extra_episodes: {len(extra)} (sample={extra[:5]})")
+    return _audit_episode_records(
+        ep_rows,
+        jobs_by_ep,
+        atts_by_ep,
+        expected_episode_ids=expected_episode_ids,
+        max_drift_ms=max_drift_ms,
+        max_mean_drift_ms=max_mean_drift_ms,
+        expect_non_scored=expect_non_scored,
+        allowed_policies=allowed_policies,
+    )
 
-        target_eps = (
-            [ep_by_id[eid] for eid in expected_episode_ids if eid in ep_by_id]
-            if expected_episode_ids is not None
-            else ep_rows
-        )
 
-        for ep in target_eps:
-            eid = ep["episode_id"]
-            if ep["assigned_policy"] not in allowed_policies:
-                violations.append(f"{eid}: unexpected_policy={ep['assigned_policy']}")
-            jobs = [dict(r) for r in conn.execute("SELECT * FROM jobs WHERE episode_id = ?", (eid,)).fetchall()]
-            atts = [dict(r) for r in conn.execute("SELECT * FROM attempts WHERE episode_id = ?", (eid,)).fetchall()]
-            violations.extend(
-                check_episode_integrity(
-                    ep,
-                    jobs,
-                    atts,
-                    max_drift_ms=max_drift_ms,
-                    max_mean_drift_ms=max_mean_drift_ms,
-                    expect_non_scored=expect_non_scored,
-                )
-            )
+def check_run_integrity_from_csvs(
+    csv_dir: Path,
+    *,
+    expected_episode_ids: list[str] | None = None,
+    max_drift_ms: float = 100.0,
+    max_mean_drift_ms: float = 15.0,
+    expect_non_scored: bool = False,
+    allowed_policies: tuple[str, ...] = (POLICY_FULL_JITTER, POLICY_RETRY_BUDGET),
+) -> dict[str, Any]:
+    """Audit episodes, jobs, attempts, missing work, drift, and drain status from checked-in CSVs."""
+    ep_csv = csv_dir / "episodes.csv"
+    job_csv = csv_dir / "jobs.csv"
+    att_csv = csv_dir / "attempts.csv"
+    for p in (ep_csv, job_csv, att_csv):
+        if not p.is_file():
+            raise FileNotFoundError(f"Required telemetry CSV not found: {p}")
 
-    return {
-        "ok": len(violations) == 0,
-        "checked_episodes": len(target_eps) if "target_eps" in locals() else 0,
-        "violation_count": len(violations),
-        "violations": violations,
-    }
+    with ep_csv.open(encoding="utf-8", newline="") as fh:
+        ep_rows = sorted(csv.DictReader(fh), key=lambda r: (r.get("created_utc", ""), r["episode_id"]))
+
+    jobs_by_ep: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    with job_csv.open(encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            jobs_by_ep[row["episode_id"]].append(row)
+
+    atts_by_ep: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    with att_csv.open(encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            atts_by_ep[row["episode_id"]].append(row)
+
+    return _audit_episode_records(
+        ep_rows,
+        jobs_by_ep,
+        atts_by_ep,
+        expected_episode_ids=expected_episode_ids,
+        max_drift_ms=max_drift_ms,
+        max_mean_drift_ms=max_mean_drift_ms,
+        expect_non_scored=expect_non_scored,
+        allowed_policies=allowed_policies,
+    )
 
 
 def compute_srm(
@@ -172,7 +250,6 @@ def _student_t_cdf(t_val: float, df: float) -> float:
     if t_val == 0.0:
         return 0.5
     x = abs(t_val)
-    # Transform u in [0, 1] -> s = x * u
     n_steps = 400
     h = x / n_steps
     log_norm = math.lgamma((df + 1.0) / 2.0) - math.lgamma(df / 2.0) - 0.5 * math.log(df * math.pi)

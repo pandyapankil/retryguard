@@ -2,8 +2,18 @@
 
 from __future__ import annotations
 
+import csv
+from pathlib import Path
+
+from integrity import check_run_integrity_from_csvs
 from policies import POLICY_FULL_JITTER, POLICY_RETRY_BUDGET
-from verify_experiment import GUARDRAIL_METRIC_NAME, PRIMARY_METRIC_NAME, evaluate_experiment_evidence
+from verify_experiment import (
+    DEFAULT_CSV_DIR,
+    GUARDRAIL_METRIC_NAME,
+    PRIMARY_METRIC_NAME,
+    evaluate_experiment_evidence,
+    run_verification,
+)
 
 
 def _make_episodes(
@@ -192,3 +202,64 @@ def test_verify_blocks_on_srm_or_native_reconciliation_mismatch() -> None:
     assert any("srm_detected" in b for b in res["validity_blockers"])
     assert any("excluded_identities" in b for b in res["validity_blockers"])
     assert any("metric_reconciliation_failed" in b for b in res["validity_blockers"])
+
+
+def test_verify_clean_clone_csv_only_without_sqlite_db(tmp_path: Path) -> None:
+    absent_db = tmp_path / "does_not_exist.db"
+    report = run_verification(db_path=absent_db, csv_dir=DEFAULT_CSV_DIR, report_out=None)
+
+    assert not absent_db.exists()
+    assert report["storage_and_integrity"]["verification_mode"] == "csv_only"
+    assert report["storage_and_integrity"]["csv_counts"] == {"episodes": 160, "jobs": 8000, "attempts": 13234}
+    assert report["storage_and_integrity"]["integrity_audit"]["ok"] is True
+    assert report["storage_and_integrity"]["integrity_audit"]["checked_episodes"] == 160
+    assert report["validity_passed"] is True
+    assert report["decision"] == "HOLD_CONTROL"
+    assert report["selected_policy"] == POLICY_FULL_JITTER
+
+
+def test_check_run_integrity_from_csvs_catches_tampered_row(tmp_path: Path) -> None:
+    csv_dir = tmp_path / "csvs"
+    csv_dir.mkdir()
+    with (csv_dir / "episodes.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(
+            fh,
+            fieldnames=[
+                "episode_id",
+                "created_utc",
+                "assigned_policy",
+                "offered_jobs",
+                "on_time_completions",
+                "failed_jobs",
+                "drain_verified",
+                "client_pool_or_connect_errors",
+                "max_dispatch_drift_ms",
+                "mean_dispatch_drift_ms",
+                "upstream_first_attempts",
+                "scored_event_emitted",
+            ],
+        )
+        w.writeheader()
+        w.writerow(
+            {
+                "episode_id": "ep_bad",
+                "created_utc": "2026-11-28T00:00:00Z",
+                "assigned_policy": POLICY_FULL_JITTER,
+                "offered_jobs": "2",
+                "on_time_completions": "1",
+                "failed_jobs": "0",  # sum mismatch: 1 + 0 != 2
+                "drain_verified": "1",
+                "client_pool_or_connect_errors": "0",
+                "max_dispatch_drift_ms": "1.0",
+                "mean_dispatch_drift_ms": "0.5",
+                "upstream_first_attempts": "2",
+                "scored_event_emitted": "1",
+            }
+        )
+    (csv_dir / "jobs.csv").write_text("episode_id,job_id,attempts_made,last_attempt_id\n", encoding="utf-8")
+    (csv_dir / "attempts.csv").write_text("episode_id,attempt_id\n", encoding="utf-8")
+
+    audit = check_run_integrity_from_csvs(csv_dir, expected_episode_ids=["ep_bad", "ep_missing"])
+    assert audit["ok"] is False
+    assert any("missing_episodes" in v for v in audit["violations"])
+    assert any("outcome_sum_mismatch" in v for v in audit["violations"])

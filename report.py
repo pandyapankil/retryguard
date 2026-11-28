@@ -284,7 +284,7 @@ def render_timeline_figure(
         ("sustained_degradation", "Profile B: Sustained Degradation\n(fault 0.5s–4.0s, no recovery)"),
     ]
     arms = [
-        (POLICY_FULL_JITTER, "Control: full_jitter (unbounded per-job backoff)"),
+        (POLICY_FULL_JITTER, "Control: full_jitter (per-job cap only)"),
         (POLICY_RETRY_BUDGET, "Treatment: full_jitter_retry_budget (20% cap = 10/ep)"),
     ]
 
@@ -403,7 +403,7 @@ def render_timeline_figure(
                 ax.text(
                     2.18,
                     11.0,
-                    "Recovers at 2.0s; late retries\ncomplete (+14.1 pp vs treatment)",
+                    "Recovers at 2.0s; +9.4 retried jobs\ncomplete (+7.1 net vs cap)",
                     fontsize=7.9,
                     color="#065f46",
                     bbox=dict(boxstyle="round,pad=0.28", facecolor="#ecfdf5", edgecolor="#34d399", alpha=0.95),
@@ -435,8 +435,8 @@ def render_timeline_figure(
         )
 
     legend_handles = [
-        Patch(facecolor="#0284c7", alpha=0.88, label="First attempts (mean / 200 ms bin)"),
-        Patch(facecolor="#ea580c", alpha=0.90, label="Retries (mean / 200 ms bin)"),
+        Patch(facecolor="#0284c7", alpha=0.88, label="First attempts (client dispatch / 200 ms bin)"),
+        Patch(facecolor="#ea580c", alpha=0.90, label="Retries (client dispatch / 200 ms bin)"),
         Line2D([0], [0], color="#b45309", linestyle="--", linewidth=2.0, label="Fault throughput ceiling (req / 200 ms; healthy = 48 off-scale)"),
         Patch(facecolor="#fef3c7", edgecolor="#f59e0b", alpha=0.7, label="Scheduled brownout / degradation window"),
         Line2D([0], [0], color="#15803d", linewidth=2.4, label="Cumulative on-time completions (right axis, max 50)"),
@@ -465,8 +465,8 @@ def render_timeline_figure(
     fig.text(
         0.5,
         0.012,
-        f"Source: Aligned mean across all 160 scored Production episodes (rev {rev}; offline CSV export, NOT a non-scored replay).\n"
-        "Treatment cuts retry load by 40% but exhausts its 10-token cap around 1.8s, stranding jobs that miss post-recovery service in Profile A.",
+        f"Source: Aligned mean across 160 scored Production episodes (rev {rev}; bars bin client dispatch times for observed_upstream=1; headline req/job uses :8011 counters).\n"
+        "Treatment cuts total upstream ingress by 40% (~80% fewer retries) but exhausts its 10-token cap ~1.8s (-9.4 retried, +2.3 first-attempt, -7.1 net in Profile A).",
         ha="center",
         va="bottom",
         fontsize=8.3,
