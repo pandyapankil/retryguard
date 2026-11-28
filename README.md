@@ -1,10 +1,10 @@
 # RetryGuard
 
-> **When an upstream dependency slows down, did retries save jobs—or crowd out new work?**
+> **Stop guessing retry & timeout configs in production—A/B test them over real HTTP load behind Flagsmith first.**
 >
-> **RetryGuard** uses **Flagsmith Experimentation** (`flagsmith:2.295.2` + PostgreSQL warehouse) over **real loopback TCP contention** between two FastAPI services (`gateway_app.py` `:8010` → bounded `upstream_service.py` `:8011`, `160` isolated episodes, `8,000` scripted HTTP jobs, `13,234` attempts—not mocked responses).
+> Every backend service uses retries, yet teams rarely know if a "load-saving" retry cap silently breaks user deadlines. **RetryGuard** wires a FastAPI Gateway (`gateway_app.py` `:8010`) and a capacity-bounded Upstream Service (`upstream_service.py` `:8011`) to **Flagsmith Experimentation** (`retry_policy`) across **160 real HTTP traffic waves** (`8,000` jobs, `13,234` requests over loopback TCP—real sockets, queues, and timeouts, zero mocked outcomes).
 >
-> **Result:** Adding a **20% per-episode retry budget** (`full_jitter_retry_budget`) cut total upstream ingress by **40.0%** (`-0.799 req/job`; `~80%` fewer retries)—**but dropped on-time completion by `10.0 pp`** (`0.7600 → 0.6600`, Flagsmith `chance_to_win = 1.43e-9`). Following our pre-registered rule, Flagsmith ended Experiment `#2` with **`HOLD_CONTROL`** and served **`full_jitter` (`control`)** automatically.
+> **What Flagsmith Proved (`HOLD_CONTROL`):** Adding a **20% retry budget** (`full_jitter_retry_budget`) cut upstream requests by **40.0%** (`2.00 → 1.20 req/job`; `~80%` fewer retries)—**but made `10` more jobs out of every `100` miss their deadline** (`76.0% → 66.0%`, Flagsmith `chance_to_win = 1.43e-9`) because the 10-retry cap ran out ~0.2 s before the backend recovered. Following our pre-registered rule, Flagsmith ended Experiment `#2` on **`control`** and automatically serves **`full_jitter`** live.
 
 [![Frozen Protocol](https://img.shields.io/badge/Protocol-v1.0.0_(2f16027)-1f2937)](EXPERIMENT_PROTOCOL.md)
 [![Experiment Verdict](https://img.shields.io/badge/Verdict-HOLD__CONTROL_(full__jitter)-d97706)](evidence/scored_verification_report.json)
@@ -18,7 +18,7 @@ RetryGuard was run against a **local self-hosted Flagsmith `Production` environm
 
 | Stage | Flagsmith Feature / API Used | Artifact / Proof |
 | :--- | :--- | :--- |
-| **1. SUTVA-Safe Assignment** | Multivariate feature `retry_policy` (`control` → `full_jitter`, `retry_budget` → `full_jitter_retry_budget`) evaluated **once per isolated `episode_id`** via `get_experiment_flag("retry_policy", identifier=episode_id)` | [`runner.py`](runner.py), [`EXPERIMENT_PROTOCOL.md`](EXPERIMENT_PROTOCOL.md) |
+| **1. Isolated Wave Assignment (SUTVA)** | Multivariate feature `retry_policy` (`control` → `full_jitter`, `retry_budget` → `full_jitter_retry_budget`) evaluated **once per isolated `episode_id`** via `get_experiment_flag("retry_policy", identifier=episode_id)` | [`runner.py`](runner.py), [`EXPERIMENT_PROTOCOL.md`](EXPERIMENT_PROTOCOL.md) |
 | **2. Real Event Ingestion** | Python SDK `flagsmith==6.7.0` with explicit `events_api_url` and `flush_events()`/`close()` **strictly outside the timed HTTP loop**, logging `$flag_exposure` and two episode metrics (`160 / 160 / 160` Postgres rows) | [`scripts/run_scored_experiment.py`](scripts/run_scored_experiment.py), [`evidence/scored_run_receipt.json`](evidence/scored_run_receipt.json) |
 | **3. Native Bayesian Analysis** | Flagsmith `results/refresh/` + Bayesian `lift`, `95% CrI`, and `chance_to_win` on Experiment `#2` (`retry_policy_budget_eval`) | [`evidence/scored_native_snapshot.json`](evidence/scored_native_snapshot.json), [`evidence/screenshots/flagsmith_experiment_results.png`](evidence/screenshots/flagsmith_experiment_results.png) |
 | **4. Rollout Decision & Serving** | Ended Experiment `#2` with `{"rollout_decision": "control"}` at `2026-11-28T06:43:15Z`; verified 3 consecutive live `Production` evaluations return `full_jitter` (`in_experiment: false`) | [`scripts/complete_and_check_propagation.py`](scripts/complete_and_check_propagation.py), [`evidence/post_decision_propagation.json`](evidence/post_decision_propagation.json) |
