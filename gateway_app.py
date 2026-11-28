@@ -186,69 +186,69 @@ INDEX_HTML = """<!DOCTYPE html>
   <div class="header">
     <div>
       <h1>RetryGuard Gateway (:8010 &rarr; :8011)</h1>
-      <div class="sub">Compare retry policies side-by-side over real HTTP slowdowns, or test the active Flagsmith Production flag live</div>
+      <div class="sub">Compare retry rules under real server slowdowns, or test the live policy served by Flagsmith</div>
     </div>
-    <span class="pill-ok">Scored Dataset Protected &bull; Isolated DB: __DB_PATH__</span>
+    <span class="pill-ok">Scored Dataset Protected &bull; Demo DB: __DB_PATH__</span>
   </div>
 
   <div class="diag-banner" id="mode-banner">
-    <span>NON-SCORED LOCAL EVALUATION / DIAGNOSTIC REPLAY &mdash; ZERO SCORED FLAGSMITH EVENTS EMITTED</span>
-    <span style="font-family:ui-monospace,monospace;font-size:0.8rem;">Upstream: __UPSTREAM_URL__</span>
+    <span>DEMO SANDBOX &mdash; ZERO SCORED FLAGSMITH EVENTS EMITTED</span>
+    <span style="font-family:ui-monospace,monospace;font-size:0.8rem;">Backend: __UPSTREAM_URL__</span>
   </div>
 
   <div class="kpi-strip" id="scored-kpi-strip">__SCORED_SUMMARY_HTML__</div>
 
   <div class="grid">
     <div class="card">
-      <h3>Compare Both Policies Side-by-Side (A vs B Replay)</h3>
+      <h3>Compare Both Policies (Same Burst)</h3>
       <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
-        Runs the exact same burst twice: Control (<code>full_jitter</code>) vs Treatment (<code>retry_budget</code>, 10-retry cap). Does not emit Flagsmith events.
+        Sends the exact same 50-request burst twice: Control (normal retries) vs Treatment (10-retry cap).
       </div>
       <div class="form-row">
-        <label>Fault Profile
+        <label>Slowdown Scenario
           <select id="rep-profile">
-            <option value="transient_brownout" selected>transient_brownout (0.8s–2.0s)</option>
-            <option value="sustained_degradation">sustained_degradation (0.5s–4.0s)</option>
-            <option value="healthy">healthy (baseline, 0 faults)</option>
+            <option value="transient_brownout" selected>Brief Slowdown (0.8s–2.0s, recovers)</option>
+            <option value="sustained_degradation">Long Slowdown (0.5s–4.0s, no recovery)</option>
+            <option value="healthy">Healthy Server (0 faults, baseline)</option>
           </select>
         </label>
-        <label>Trace Seed <input id="rep-seed" type="number" value="202" min="0" /></label>
+        <label>Random Seed (Same Traffic) <input id="rep-seed" type="number" value="202" min="0" /></label>
       </div>
       <div class="form-row">
-        <label>Offered Jobs <input id="rep-jobs" type="number" value="50" min="5" max="500" /></label>
-        <label>Arrival Window (s) <input id="rep-window" type="number" value="2.0" step="0.5" min="0.5" max="30" /></label>
+        <label>Total Requests <input id="rep-jobs" type="number" value="50" min="5" max="500" /></label>
+        <label>Burst Duration (s) <input id="rep-window" type="number" value="2.0" step="0.5" min="0.5" max="30" /></label>
       </div>
       <button class="warn" id="btn-replay" onclick="runReplay()">Run A vs B Comparison</button>
     </div>
 
     <div class="card">
-      <h3>Test Live Flagsmith Flag (Production Serving)</h3>
+      <h3>Test Live Flagsmith Flag</h3>
       <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
-        Asks Flagsmith Production (<code>retry_policy</code>) which rule is active right now and runs 1 burst with it (read-only, 0 scored events).
+        Calls live Flagsmith Production (<code>retry_policy</code>) to see which rule is active and runs 1 burst.
       </div>
       <div class="form-row">
-        <label>Policy Source
+        <label>Rule Source
           <select id="live-source" onchange="syncPolicyDropdown()">
-            <option value="flagsmith_prod_eval" selected>Flagsmith Production (live active flag, non-scored)</option>
-            <option value="explicit">Explicit local policy override</option>
+            <option value="flagsmith_prod_eval" selected>Flagsmith Prod (live)</option>
+            <option value="explicit">Manual Override (local)</option>
           </select>
         </label>
-        <label>Explicit Override Policy
+        <label>Manual Rule
           <select id="live-policy" disabled>
-            <option value="full_jitter">full_jitter (control)</option>
-            <option value="full_jitter_retry_budget">full_jitter_retry_budget (retry_budget)</option>
+            <option value="full_jitter">full_jitter (Control)</option>
+            <option value="full_jitter_retry_budget">retry_budget (10-Cap)</option>
           </select>
         </label>
       </div>
       <div class="form-row">
-        <label>Fault Profile
+        <label>Slowdown Scenario
           <select id="live-profile">
-            <option value="transient_brownout" selected>transient_brownout (0.8s–2.0s)</option>
-            <option value="sustained_degradation">sustained_degradation (0.5s–4.0s)</option>
-            <option value="healthy">healthy (baseline, 0 faults)</option>
+            <option value="transient_brownout" selected>Brief Slowdown (0.8–2.0s)</option>
+            <option value="sustained_degradation">Long Slowdown (0.5–4.0s)</option>
+            <option value="healthy">Healthy Server (0 faults)</option>
           </select>
         </label>
-        <label>Offered Jobs / Seed
+        <label>Total Requests / Seed
           <div style="display:flex;gap:6px;">
             <input id="live-jobs" type="number" value="50" min="5" max="500" title="Offered jobs" />
             <input id="live-seed" type="number" value="101" min="0" title="Trace seed" />
@@ -261,7 +261,7 @@ INDEX_HTML = """<!DOCTYPE html>
 
   <div class="card">
     <div class="status-bar" id="status-line">
-      <span>Ready. Run an A vs B comparison or test the active Flagsmith Production flag.</span>
+      <span>Ready. Compare A vs B or test which rule Flagsmith Production is serving live.</span>
       <span>Scored Events Emitted: 0</span>
     </div>
     <div id="results-area"></div>
@@ -364,15 +364,15 @@ INDEX_HTML = """<!DOCTYPE html>
             <polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="${cumPts.join(' ')}" />
             ${xTicks}
             <text x="${padL}" y="14" text-anchor="start" fill="#94a3b8" font-size="9.5" font-weight="600">Req / 200ms</text>
-            <text x="${W - padR}" y="14" text-anchor="end" fill="#4ade80" font-size="9.5" font-weight="600">Cumul. On-Time</text>
-            <text x="${W / 2}" y="${H - 1}" text-anchor="middle" fill="#64748b" font-size="9.5">Time since episode start (s)</text>
+            <text x="${W - padR}" y="14" text-anchor="end" fill="#4ade80" font-size="9.5" font-weight="600">On-Time Total</text>
+            <text x="${W / 2}" y="${H - 1}" text-anchor="middle" fill="#64748b" font-size="9.5">Seconds into burst</text>
           </svg>
           <div class="legend">
-            <span><span style="color:#38bdf8;">&#9632;</span> First Attempts</span>
+            <span><span style="color:#38bdf8;">&#9632;</span> First Tries</span>
             <span><span style="color:#fb923c;">&#9632;</span> Retries</span>
-            <span><span style="color:#facc15;">--</span> Active Workers (6 &rarr; 2)</span>
-            <span><span style="color:#22c55e;">&#8212;</span> Cumulative On-Time</span>
-            <span><span style="color:#f59e0b;">&#9633;</span> Fault Window</span>
+            <span><span style="color:#facc15;">--</span> Workers (6 &rarr; 2)</span>
+            <span><span style="color:#22c55e;">&#8212;</span> Finished On Time</span>
+            <span><span style="color:#f59e0b;">&#9633;</span> Slowdown Window</span>
           </div>
         </div>`;
     }
@@ -417,11 +417,11 @@ INDEX_HTML = """<!DOCTYPE html>
         const scale = computeSharedScale([data.timeline], s.offered_jobs);
         document.getElementById('results-area').innerHTML = `
           <table>
-            <thead><tr><th>Policy (Source)</th><th>Offered</th><th>On-Time</th><th>Upstream Ingress</th><th>1st / Retry</th><th>503 Rejects</th><th>Budget Denied Jobs</th><th>Drained</th></tr></thead>
+            <thead><tr><th>Policy</th><th>Requests</th><th>Finished On Time</th><th>Total Server Hits</th><th>1st / Retries</th><th>Turned Away (503)</th><th>Blocked by Cap</th><th>Cleared</th></tr></thead>
             <tbody>${summaryRow(s)}</tbody>
           </table>
           <div class="charts-grid">
-            ${renderChart('Live Non-Scored Episode — ' + s.assigned_policy, `${s.profile} | ${s.on_time_completions}/${s.offered_jobs} on-time`, data.timeline, scale)}
+            ${renderChart('Live Flagsmith Result — ' + s.assigned_policy, `${s.profile} | ${s.on_time_completions}/${s.offered_jobs} on-time`, data.timeline, scale)}
           </div>
         `;
       } catch (err) {
@@ -434,7 +434,7 @@ INDEX_HTML = """<!DOCTYPE html>
       const offered = Number(document.getElementById('rep-jobs').value);
       const seed = Number(document.getElementById('rep-seed').value);
       const winS = Number(document.getElementById('rep-window').value);
-      setBusy(true, `Running like-for-like replay on ${profile} (seed=${seed}, N=${offered})...`);
+      setBusy(true, `Running A vs B comparison on ${profile} (seed=${seed}, ${offered} requests)...`);
       try {
         const res = await fetch('/api/diagnostic-replay', {
           method: 'POST',
@@ -456,39 +456,39 @@ INDEX_HTML = """<!DOCTYPE html>
 
         setBusy(
           false,
-          `REPLAY COMPLETE (${data.replay_run_id}, ${profile}): On-Time ${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pp | Ingress ${deltaReq >= 0 ? '+' : ''}${deltaReq.toFixed(2)} req/job | Both drained cleanly`,
+          `COMPARISON COMPLETE (${profile}): On-Time ${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pts | Server Load ${deltaReq >= 0 ? '+' : ''}${deltaReq.toFixed(2)} req/job`,
           'ok'
         );
 
         document.getElementById('results-area').innerHTML = `
           <div class="verdict-strip">
             <div class="v-box">
-              <div class="v-lbl">Replay Delta (On-Time)</div>
-              <div class="v-num ${deltaPp >= 2 ? 'k-good' : 'k-bad'}">${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pp (${t.on_time_completions} vs ${c.on_time_completions} jobs)</div>
+              <div class="v-lbl">Customer Impact (On-Time)</div>
+              <div class="v-num ${deltaPp >= 2 ? 'k-good' : 'k-bad'}">${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pts (${t.on_time_completions} vs ${c.on_time_completions} saved)</div>
             </div>
             <div class="v-box">
-              <div class="v-lbl">Upstream Load Saved</div>
-              <div class="v-num k-good">${deltaReq.toFixed(2)} req/job (${t.upstream_total_ingress} vs ${c.upstream_total_ingress})</div>
+              <div class="v-lbl">Server Traffic Saved</div>
+              <div class="v-num k-good">${deltaReq.toFixed(2)} req/job (${t.upstream_total_ingress} vs ${c.upstream_total_ingress} hits)</div>
             </div>
             <div class="v-box">
-              <div class="v-lbl">HTTP 503 Saturation</div>
-              <div class="v-num">${t.upstream_rejected_503} (budget) vs ${c.upstream_rejected_503} (control)</div>
+              <div class="v-lbl">Turned Away (503)</div>
+              <div class="v-num">${t.upstream_rejected_503} (Cap) vs ${c.upstream_rejected_503} (Control)</div>
             </div>
             <div class="v-box">
-              <div class="v-lbl">Retry Budget Exhaustion</div>
-              <div class="v-num k-hold">${t.retry_budget_consumed}/${t.retry_budget_limit} tokens used (${t.budget_exhausted_jobs} jobs denied)</div>
+              <div class="v-lbl">Retry Ticket Jar (10 Max)</div>
+              <div class="v-num k-hold">${t.retry_budget_consumed}/${t.retry_budget_limit} used (${t.budget_exhausted_jobs} blocked)</div>
             </div>
           </div>
           <table>
-            <thead><tr><th>Policy (Source)</th><th>Offered</th><th>On-Time</th><th>Upstream Ingress</th><th>1st / Retry</th><th>503 Rejects</th><th>Budget Denied Jobs</th><th>Drained</th></tr></thead>
+            <thead><tr><th>Policy</th><th>Requests</th><th>Finished On Time</th><th>Total Server Hits</th><th>1st / Retries</th><th>Turned Away (503)</th><th>Blocked by Cap</th><th>Cleared</th></tr></thead>
             <tbody>
               ${summaryRow(c)}
               ${summaryRow(t)}
             </tbody>
           </table>
           <div class="charts-grid">
-            ${renderChart('Control: full_jitter', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
-            ${renderChart('Treatment: full_jitter_retry_budget (20% cap)', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
+            ${renderChart('Option A: full_jitter (Control)', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
+            ${renderChart('Option B: retry_budget (10-Retry Cap)', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
           </div>
         `;
       } catch (err) {
@@ -514,24 +514,24 @@ def _render_scored_summary_cards(summary: dict[str, Any] | None) -> str:
     sp = summary["sustained_primary"]
     return f"""
       <div class="kpi">
-        <div class="k-label">Flagsmith Exp #{summary['experiment_id']} Verdict</div>
+        <div class="k-label">Official Flagsmith Exp #{summary['experiment_id']} Verdict</div>
         <div class="k-val k-hold">{summary['decision']} &rarr; {summary['selected_policy']}</div>
-        <div class="k-sub">N={summary['n_control'] + summary['n_treatment']} (C={summary['n_control']}, T={summary['n_treatment']}) &bull; SRM p={summary['srm_p_value']:.4f}</div>
+        <div class="k-sub">{summary['n_control'] + summary['n_treatment']} waves ({summary['n_control']} Control vs {summary['n_treatment']} Cap) &bull; fair split p={summary['srm_p_value']:.4f}</div>
       </div>
       <div class="kpi">
-        <div class="k-label">Primary: On-Time Completion</div>
-        <div class="k-val k-bad">{summary['primary_control_mean']:.3f} &rarr; {summary['primary_treatment_mean']:.3f} ({pp:+.1f} pp)</div>
-        <div class="k-sub">95% Welch CI [{summary['primary_ci_95'][0]*100:+.1f}, {summary['primary_ci_95'][1]*100:+.1f}] pp &bull; Misses +2.0 pp</div>
+        <div class="k-label">Customer Success (On-Time &le; 1.25s)</div>
+        <div class="k-val k-bad">{summary['primary_control_mean']*100:.1f}% &rarr; {summary['primary_treatment_mean']*100:.1f}% ({pp:+.1f} pts)</div>
+        <div class="k-sub">Retry cap hurt users &bull; Goal was &ge; +2.0 pts</div>
       </div>
       <div class="kpi">
-        <div class="k-label">Guardrail: Upstream Req/Job</div>
-        <div class="k-val k-good">{summary['guardrail_control_mean']:.2f} &rarr; {summary['guardrail_treatment_mean']:.2f} ({summary['guardrail_diff']:+.2f}/job)</div>
-        <div class="k-sub">40.0% ingress load saved (95% CI [{summary['guardrail_ci_95'][0]:+.2f}, {summary['guardrail_ci_95'][1]:+.2f}])</div>
+        <div class="k-label">Backend Load (Requests / Job)</div>
+        <div class="k-val k-good">{summary['guardrail_control_mean']:.2f} &rarr; {summary['guardrail_treatment_mean']:.2f} (-40.0%)</div>
+        <div class="k-sub">Server traffic dropped, but at users&rsquo; expense</div>
       </div>
       <div class="kpi">
-        <div class="k-label">Profile Diagnostic Split</div>
-        <div class="k-val" style="font-size:0.92rem;">Transient: {tp['c']*100:.1f}% &rarr; {tp['t']*100:.1f}%</div>
-        <div class="k-sub">Sustained: {sp['c']*100:.1f}% &rarr; {sp['t']*100:.1f}% (n_C={tp['n_c']}/{sp['n_c']}, n_T={tp['n_t']}/{sp['n_t']})</div>
+        <div class="k-label">By Slowdown Scenario</div>
+        <div class="k-val" style="font-size:0.92rem;">Brief dip: {tp['c']*100:.1f}% &rarr; {tp['t']*100:.1f}%</div>
+        <div class="k-sub">Long slowdown: {sp['c']*100:.1f}% &rarr; {sp['t']*100:.1f}% (Control won both)</div>
       </div>
     """
 
