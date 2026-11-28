@@ -28,6 +28,15 @@ data/phase2_dev/
 data/pilot/
 data/phase4_post_eval/
 
+# Local planning, review & video production scratch notes (keep outside public repo)
+ROADMAP.md
+ROADMAP_PROMPTS.md
+RETRYGUARD_REVIEW_HANDOFF.md
+RETRYGUARD_VALIDATION_BRIEF.md
+PRESENTATION_TIPS.md
+DEMO_SCRIPT.md
+skills/
+
 # OS / Editor
 .DS_Store
 *.swp

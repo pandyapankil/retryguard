@@ -291,8 +291,8 @@ INDEX_HTML = """<!DOCTYPE html>
 
     function renderChart(title, subtitle, buckets, scale) {
       if (!buckets || !buckets.length) return '';
-      const W = 560, H = 260;
-      const padL = 44, padR = 44, padT = 18, padB = 34;
+      const W = 560, H = 268;
+      const padL = 44, padR = 44, padT = 26, padB = 34;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
       const bw = plotW / buckets.length;
@@ -363,8 +363,8 @@ INDEX_HTML = """<!DOCTYPE html>
             <polyline fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="5,3" points="${capPts.join(' ')}" />
             <polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="${cumPts.join(' ')}" />
             ${xTicks}
-            <text x="${padL + 4}" y="${padT + 10}" fill="#94a3b8" font-size="9.5">Req / 200ms</text>
-            <text x="${W - padR - 4}" y="${padT + 10}" text-anchor="end" fill="#4ade80" font-size="9.5">Cumul. On-Time</text>
+            <text x="${padL}" y="14" text-anchor="start" fill="#94a3b8" font-size="9.5" font-weight="600">Req / 200ms</text>
+            <text x="${W - padR}" y="14" text-anchor="end" fill="#4ade80" font-size="9.5" font-weight="600">Cumul. On-Time</text>
             <text x="${W / 2}" y="${H - 1}" text-anchor="middle" fill="#64748b" font-size="9.5">Time since episode start (s)</text>
           </svg>
           <div class="legend">
