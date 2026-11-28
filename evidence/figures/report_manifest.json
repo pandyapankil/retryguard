@@ -1,0 +1,24 @@
+{
+  "generated_utc": "2026-11-28T08:52:27.062288+00:00",
+  "command": "/home/user/personal/togglewars/.venv/bin/python report.py",
+  "decision": "HOLD_CONTROL",
+  "selected_policy": "full_jitter",
+  "frozen_protocol_git_rev": "2f16027439d8b758b3ffdd4a4627f1eb6b87321c",
+  "schedule_sha256": "610f670f76c006e1fd0fce36bc4fbc5adc438a07bd52e11b4a507642d138bb40",
+  "inputs": {
+    "episodes_csv": "/home/user/personal/togglewars/evidence/scored_data/episodes.csv",
+    "episodes_csv_sha256": "c62d3d0c52a1fdcc73ef137026bc221d20cc2615a9a6190bf3e555af19c23070",
+    "jobs_csv": "/home/user/personal/togglewars/evidence/scored_data/jobs.csv",
+    "jobs_csv_sha256": "95ebec7f5be8d8eb10928e6f268bb5cdc14873004978120f0b53d95147c29501",
+    "attempts_csv": "/home/user/personal/togglewars/evidence/scored_data/attempts.csv",
+    "attempts_csv_sha256": "eb489957b3b08d859580f7f285759770a461ab9c70bbe2802113dd7df1ef3151",
+    "protocol_path": "/home/user/personal/togglewars/protocol/scored_schedule.json",
+    "verification_report_path": "/home/user/personal/togglewars/evidence/scored_verification_report.json"
+  },
+  "figures": [
+    "/home/user/personal/togglewars/evidence/figures/fig1_diagnostic_timeline.png",
+    "/home/user/personal/togglewars/evidence/figures/fig1_diagnostic_timeline.svg",
+    "/home/user/personal/togglewars/evidence/figures/fig2_profile_outcomes.png",
+    "/home/user/personal/togglewars/evidence/figures/fig2_profile_outcomes.svg"
+  ]
+}

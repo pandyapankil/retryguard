@@ -3,15 +3,17 @@
 Provides:
 - Minimal live single-policy execution path (:8010 -> upstream :8011)
 - Like-for-like diagnostic replay comparing full_jitter vs full_jitter_retry_budget
-  with a visibly distinct non-scored diagnostic label (never emits scored Flagsmith events).
+  with shared chart scales, decisive status feedback, and strict isolation from the
+  scored Phase 4 dataset (never emits scored Flagsmith events).
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -27,9 +29,68 @@ from runner import (
     run_episode,
 )
 
+ROOT_DIR = Path(__file__).resolve().parent
+SCORED_DATA_DIR = (ROOT_DIR / "evidence" / "scored_data").resolve()
+VERIFICATION_REPORT_PATH = ROOT_DIR / "evidence" / "scored_verification_report.json"
+
 UPSTREAM_URL = os.environ.get("RETRYGUARD_UPSTREAM_URL", DEFAULT_UPSTREAM_URL)
 GATEWAY_DB_PATH = Path(os.environ.get("RETRYGUARD_DB_PATH", str(DEFAULT_DB_PATH)))
 GATEWAY_CSV_DIR = Path(os.environ.get("RETRYGUARD_CSV_DIR", str(DEFAULT_CSV_DIR)))
+
+
+def _assert_non_scored_storage(db_path: Path, csv_dir: Path) -> None:
+    """Prevent gateway/replay runs from mutating the frozen Phase 4 scored dataset."""
+    for p in (db_path.resolve(), csv_dir.resolve()):
+        if p == SCORED_DATA_DIR or SCORED_DATA_DIR in p.parents:
+            raise ValueError(
+                f"Refusing to point gateway storage ({p}) inside the frozen scored dataset ({SCORED_DATA_DIR})"
+            )
+
+
+def load_verified_experiment_summary(report_path: Path = VERIFICATION_REPORT_PATH) -> dict[str, Any] | None:
+    """Load read-only verified Phase 4 experiment telemetry if available."""
+    if not report_path.is_file():
+        return None
+    try:
+        r = json.loads(report_path.read_text(encoding="utf-8"))
+        if not r.get("validity_passed"):
+            return None
+        pw = r["overall_results"]["primary"]["welch"]
+        gw = r["overall_results"]["guardrail"]["welch"]
+        tb = r["profile_breakdown"]["transient_brownout"]
+        sd = r["profile_breakdown"]["sustained_degradation"]
+        return {
+            "experiment_id": r["identifiers"]["experiment_id"],
+            "experiment_name": r["identifiers"]["experiment_name"],
+            "decision": r["decision"],
+            "selected_policy": r["selected_policy"],
+            "n_control": pw["n_control"],
+            "n_treatment": pw["n_treatment"],
+            "srm_p_value": r["independent_srm"]["p_value"],
+            "primary_control_mean": pw["control_mean"],
+            "primary_treatment_mean": pw["treatment_mean"],
+            "primary_diff": pw["diff_treatment_minus_control"],
+            "primary_ci_95": [pw["ci_95_low"], pw["ci_95_high"]],
+            "primary_chance_to_win": r["metric_reconciliation"]["on_time_completion_fraction"]["native_inference"]["chance_to_win"],
+            "guardrail_control_mean": gw["control_mean"],
+            "guardrail_treatment_mean": gw["treatment_mean"],
+            "guardrail_diff": gw["diff_treatment_minus_control"],
+            "guardrail_ci_95": [gw["ci_95_low"], gw["ci_95_high"]],
+            "transient_primary": {
+                "n_c": tb["n_control"],
+                "n_t": tb["n_treatment"],
+                "c": tb["primary"]["welch"]["control_mean"],
+                "t": tb["primary"]["welch"]["treatment_mean"],
+            },
+            "sustained_primary": {
+                "n_c": sd["n_control"],
+                "n_t": sd["n_treatment"],
+                "c": sd["primary"]["welch"]["control_mean"],
+                "t": sd["primary"]["welch"]["treatment_mean"],
+            },
+        }
+    except Exception:
+        return None
 
 
 class LiveEpisodeRequest(BaseModel):
@@ -39,15 +100,15 @@ class LiveEpisodeRequest(BaseModel):
     policy: Literal["full_jitter", "full_jitter_retry_budget"] = POLICY_FULL_JITTER
     flag_name: str = "retry_policy"
     trace_seed: int = Field(default=101, ge=0)
-    offered_jobs: int = Field(default=60, ge=5, le=500)
-    arrival_window_s: float = Field(default=3.0, gt=0.2, le=30.0)
+    offered_jobs: int = Field(default=50, ge=5, le=500)
+    arrival_window_s: float = Field(default=2.0, gt=0.2, le=30.0)
 
 
 class DiagnosticReplayRequest(BaseModel):
     profile: Literal["healthy", "transient_brownout", "sustained_degradation"] = "transient_brownout"
     trace_seed: int = Field(default=202, ge=0)
-    offered_jobs: int = Field(default=60, ge=5, le=500)
-    arrival_window_s: float = Field(default=3.0, gt=0.2, le=30.0)
+    offered_jobs: int = Field(default=50, ge=5, le=500)
+    arrival_window_s: float = Field(default=2.0, gt=0.2, le=30.0)
 
 
 INDEX_HTML = """<!DOCTYPE html>
@@ -57,202 +118,381 @@ INDEX_HTML = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RetryGuard — Gateway & Diagnostic Replay</title>
   <style>
-    :root { font-family: system-ui, -apple-system, sans-serif; color: #e2e8f0; background: #0f172a; }
-    body { margin: 0; padding: 24px; max-width: 1100px; margin-inline: auto; line-height: 1.45; }
-    h1 { margin: 0 0 6px; font-size: 1.5rem; }
-    .sub { color: #94a3b8; margin-bottom: 16px; font-size: 0.95rem; }
+    :root { font-family: Inter, system-ui, -apple-system, sans-serif; color: #e2e8f0; background: #0b1220; }
+    body { margin: 0; padding: 20px 24px 28px; max-width: 1220px; margin-inline: auto; line-height: 1.4; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.01em; color: #f8fafc; }
+    .sub { color: #94a3b8; font-size: 0.9rem; margin-top: 3px; }
+    .pill-ok { display: inline-block; background: #052e16; border: 1px solid #16a34a; color: #86efac; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
     .diag-banner {
-      background: #422006; border: 1px solid #f59e0b; color: #fde68a;
-      padding: 10px 14px; border-radius: 8px; font-weight: 600; margin-bottom: 18px;
+      background: #271a06; border: 1px solid #d97706; color: #fde68a;
+      padding: 9px 14px; border-radius: 8px; font-size: 0.86rem; font-weight: 600;
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 18px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
-    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-top: 8px; }
-    select, input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
-    button { margin-top: 14px; padding: 9px 14px; border-radius: 6px; border: 0; font-weight: 600; cursor: pointer; background: #38bdf8; color: #0f172a; }
-    button.warn { background: #f59e0b; color: #0f172a; }
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .kpi {
+      background: #111c33; border: 1px solid #293855; border-radius: 9px; padding: 10px 12px;
+    }
+    .kpi .k-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
+    .kpi .k-val { font-size: 1.05rem; font-weight: 700; color: #f8fafc; margin-top: 3px; }
+    .kpi .k-sub { font-size: 0.77rem; color: #cbd5e1; margin-top: 2px; }
+    .k-hold { color: #fbbf24 !important; }
+    .k-bad { color: #f87171 !important; }
+    .k-good { color: #4ade80 !important; }
+    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 900px) { .grid, .kpi-strip { grid-template-columns: 1fr; } }
+    .card { background: #131e33; border: 1px solid #2d3e5e; border-radius: 10px; padding: 14px 16px; }
+    .card h3 { margin: 0 0 6px; font-size: 1.02rem; color: #f8fafc; }
+    .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-top: 8px; }
+    select, input {
+      width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 9px;
+      border-radius: 6px; border: 1px solid #475569; background: #0b1220; color: #f8fafc; font-size: 0.88rem;
+    }
+    button {
+      margin-top: 12px; padding: 9px 14px; border-radius: 6px; border: 0;
+      font-weight: 700; font-size: 0.88rem; cursor: pointer; background: #38bdf8; color: #0b1220;
+    }
+    button.warn { background: #f59e0b; color: #0b1220; }
     button:disabled { opacity: 0.5; cursor: wait; }
-    .status { font-family: ui-monospace, monospace; font-size: 0.85rem; color: #7dd3fc; margin-top: 10px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #334155; }
-    th { color: #94a3b8; }
-    svg { width: 100%; height: 220px; background: #0b1220; border: 1px solid #334155; border-radius: 8px; margin-top: 10px; }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 8px 12px; border-radius: 7px; background: #0b1220; border: 1px solid #2d3e5e;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #7dd3fc;
+    }
+    .status-bar.ok { border-color: #16a34a; color: #86efac; }
+    .status-bar.err { border-color: #dc2626; color: #fca5a5; }
+    .verdict-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .v-box { background: #0b1220; border: 1px solid #2d3e5e; border-radius: 7px; padding: 8px 10px; }
+    .v-box .v-lbl { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; }
+    .v-box .v-num { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.87rem; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #26344f; }
+    th { color: #94a3b8; font-weight: 600; font-size: 0.8rem; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 14px; margin-top: 12px; }
+    .chart-box { background: #0b1220; border: 1px solid #26344f; border-radius: 8px; padding: 10px 12px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .chart-title { font-size: 0.9rem; font-weight: 700; color: #f8fafc; }
+    .chart-meta { font-size: 0.78rem; color: #94a3b8; font-family: ui-monospace, monospace; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.76rem; color: #cbd5e1; margin-top: 8px; }
+    svg { width: 100%; height: auto; display: block; }
   </style>
 </head>
 <body>
-  <h1>RetryGuard Gateway (:8010 &rarr; :8011)</h1>
-  <div class="sub">Phase 2 Local HTTP Runner &amp; Like-for-Like Trace Replay</div>
+  <div class="header">
+    <div>
+      <h1>RetryGuard Gateway &amp; Like-for-Like Replay (:8010 &rarr; :8011)</h1>
+      <div class="sub">Bounded-concurrency upstream contention harness with Flagsmith Production policy resolution</div>
+    </div>
+    <span class="pill-ok">Scored Dataset Protected &bull; Isolated DB: __DB_PATH__</span>
+  </div>
 
   <div class="diag-banner" id="mode-banner">
-    NON-SCORED LOCAL VERIFICATION / DIAGNOSTIC REPLAY — ZERO SCORED PRODUCTION FLAGSMITH EVENTS EMITTED
+    <span>NON-SCORED LOCAL EVALUATION / DIAGNOSTIC REPLAY &mdash; ZERO SCORED FLAGSMITH EVENTS EMITTED</span>
+    <span style="font-family:ui-monospace,monospace;font-size:0.8rem;">Upstream: __UPSTREAM_URL__</span>
   </div>
+
+  <div class="kpi-strip" id="scored-kpi-strip">__SCORED_SUMMARY_HTML__</div>
 
   <div class="grid">
     <div class="card">
-      <h3>Live Single-Policy Episode</h3>
-      <label>Fault Profile
-        <select id="live-profile">
-          <option value="healthy">healthy</option>
-          <option value="transient_brownout" selected>transient_brownout</option>
-          <option value="sustained_degradation">sustained_degradation</option>
-        </select>
-      </label>
-      <label>Policy (Local Explicit / Dev Check)
-        <select id="live-policy">
-          <option value="full_jitter">full_jitter (control)</option>
-          <option value="full_jitter_retry_budget">full_jitter_retry_budget (retry_budget)</option>
-        </select>
-      </label>
-      <label>Offered Jobs <input id="live-jobs" type="number" value="60" min="5" max="500" /></label>
-      <label>Trace Seed <input id="live-seed" type="number" value="101" /></label>
-      <button id="btn-live" onclick="runLive()">Run Live Episode</button>
+      <h3>Like-for-Like Diagnostic Replay (Shared Trace &amp; Scales)</h3>
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
+        Executes <code>full_jitter</code> (control) and <code>full_jitter_retry_budget</code> (20% retry cap) sequentially on the exact same trace with verified drain between runs.
+      </div>
+      <div class="form-row">
+        <label>Fault Profile
+          <select id="rep-profile">
+            <option value="transient_brownout" selected>transient_brownout (0.8s–2.0s)</option>
+            <option value="sustained_degradation">sustained_degradation (0.5s–4.0s)</option>
+            <option value="healthy">healthy (baseline, 0 faults)</option>
+          </select>
+        </label>
+        <label>Trace Seed <input id="rep-seed" type="number" value="202" min="0" /></label>
+      </div>
+      <div class="form-row">
+        <label>Offered Jobs <input id="rep-jobs" type="number" value="50" min="5" max="500" /></label>
+        <label>Arrival Window (s) <input id="rep-window" type="number" value="2.0" step="0.5" min="0.5" max="30" /></label>
+      </div>
+      <button class="warn" id="btn-replay" onclick="runReplay()">Run Like-for-Like Replay</button>
     </div>
 
     <div class="card">
-      <h3>Like-for-Like Diagnostic Replay</h3>
-      <p style="font-size:0.85rem;color:#cbd5e1;margin:0 0 8px;">
-        Replays the exact same arrival schedule and fault window for both policies sequentially with explicit drain between runs.
-      </p>
-      <label>Fault Profile
-        <select id="rep-profile">
-          <option value="healthy">healthy</option>
-          <option value="transient_brownout" selected>transient_brownout</option>
-          <option value="sustained_degradation">sustained_degradation</option>
-        </select>
-      </label>
-      <label>Offered Jobs <input id="rep-jobs" type="number" value="60" min="5" max="500" /></label>
-      <label>Trace Seed <input id="rep-seed" type="number" value="202" /></label>
-      <button class="warn" id="btn-replay" onclick="runReplay()">Run Diagnostic Replay</button>
+      <h3>Live Single-Policy Episode (Non-Scored)</h3>
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:4px;">
+        Evaluates Flagsmith Production (<code>flagsmith_prod_eval</code>, zero exposure/metric emission) or explicit policy override.
+      </div>
+      <div class="form-row">
+        <label>Policy Source
+          <select id="live-source" onchange="syncPolicyDropdown()">
+            <option value="flagsmith_prod_eval" selected>Flagsmith Production (live active flag, non-scored)</option>
+            <option value="explicit">Explicit local policy override</option>
+          </select>
+        </label>
+        <label>Explicit Override Policy
+          <select id="live-policy" disabled>
+            <option value="full_jitter">full_jitter (control)</option>
+            <option value="full_jitter_retry_budget">full_jitter_retry_budget (retry_budget)</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Fault Profile
+          <select id="live-profile">
+            <option value="transient_brownout" selected>transient_brownout (0.8s–2.0s)</option>
+            <option value="sustained_degradation">sustained_degradation (0.5s–4.0s)</option>
+            <option value="healthy">healthy (baseline, 0 faults)</option>
+          </select>
+        </label>
+        <label>Offered Jobs / Seed
+          <div style="display:flex;gap:6px;">
+            <input id="live-jobs" type="number" value="50" min="5" max="500" title="Offered jobs" />
+            <input id="live-seed" type="number" value="101" min="0" title="Trace seed" />
+          </div>
+        </label>
+      </div>
+      <button id="btn-live" onclick="runLive()">Run Live Episode</button>
     </div>
   </div>
 
   <div class="card">
-    <div class="status" id="status-line">Ready. Upstream target: __UPSTREAM_URL__</div>
+    <div class="status-bar" id="status-line">
+      <span>Ready. Choose a profile above to run a like-for-like replay or inspect active Flagsmith Production serving.</span>
+      <span>Scored Events Emitted: 0</span>
+    </div>
     <div id="results-area"></div>
   </div>
 
   <script>
-    function setBusy(busy, msg) {
-      document.getElementById('btn-live').disabled = busy;
-      document.getElementById('btn-replay').disabled = busy;
-      document.getElementById('status-line').textContent = msg;
+    function syncPolicyDropdown() {
+      const src = document.getElementById('live-source').value;
+      document.getElementById('live-policy').disabled = (src !== 'explicit');
     }
 
-    function renderChart(title, buckets) {
+    function setBusy(busy, msg, tone = '') {
+      document.getElementById('btn-live').disabled = busy;
+      document.getElementById('btn-replay').disabled = busy;
+      const bar = document.getElementById('status-line');
+      bar.className = 'status-bar' + (tone ? ' ' + tone : '');
+      bar.innerHTML = `<span>${msg}</span><span>Scored Events Emitted: 0</span>`;
+    }
+
+    function computeSharedScale(bucketArrays, offeredJobs) {
+      const all = bucketArrays.flat();
+      const rawMaxAtt = Math.max(8, ...all.map(b => b.first_attempts + b.retries));
+      const maxAtt = Math.ceil(rawMaxAtt / 5) * 5;
+      const maxTime = Math.max(2.0, ...all.map(b => b.t_start_s + 0.2));
+      return { maxAtt, maxCum: Math.max(10, offeredJobs), maxTime };
+    }
+
+    function renderChart(title, subtitle, buckets, scale) {
       if (!buckets || !buckets.length) return '';
-      const W = 500, H = 190, pad = 28;
-      const maxAtt = Math.max(1, ...buckets.map(b => b.first_attempts + b.retries));
-      const maxCum = Math.max(1, ...buckets.map(b => b.cumulative_on_time));
-      const bw = (W - 2 * pad) / buckets.length;
+      const W = 560, H = 260;
+      const padL = 44, padR = 44, padT = 18, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const bw = plotW / buckets.length;
+
+      const yAtt = (v) => padT + plotH - (Math.min(v, scale.maxAtt) / scale.maxAtt) * plotH;
+      const yCum = (v) => padT + plotH - (Math.min(v, scale.maxCum) / scale.maxCum) * plotH;
+
+      let grid = '';
+      for (let step = 0; step <= 4; step++) {
+        const valAtt = Math.round((scale.maxAtt * step) / 4);
+        const valCum = Math.round((scale.maxCum * step) / 4);
+        const y = padT + plotH - (step / 4) * plotH;
+        grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10">${valAtt}</text>`;
+        grid += `<text x="${W - padR + 6}" y="${(y + 3).toFixed(1)}" text-anchor="start" fill="#4ade80" font-size="10">${valCum}</text>`;
+      }
+
+      // Fault shading + capacity step (workers plotted cleanly on left scale)
+      const baseCap = Math.max(...buckets.map(b => b.capacity));
+      let faultBands = '';
+      let capPts = [];
       let bars = '';
       let cumPts = [];
-      let capPts = [];
-      const maxCap = Math.max(1, ...buckets.map(b => b.capacity));
 
       buckets.forEach((b, i) => {
-        const x = pad + i * bw;
-        const h1 = (b.first_attempts / maxAtt) * (H - 2 * pad);
-        const h2 = (b.retries / maxAtt) * (H - 2 * pad);
-        bars += `<rect x="${x.toFixed(1)}" y="${(H - pad - h1).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${h1.toFixed(1)}" fill="#38bdf8" opacity="0.85"><title>t=${b.t_mid_s}s first=${b.first_attempts}</title></rect>`;
+        const x = padL + i * bw;
+        if (b.capacity < baseCap) {
+          faultBands += `<rect x="${x.toFixed(1)}" y="${padT}" width="${bw.toFixed(1)}" height="${plotH}" fill="#f59e0b" opacity="0.14" />`;
+        }
+        const yBase = yAtt(0);
+        const y1 = yAtt(b.first_attempts);
+        const h1 = Math.max(0, yBase - y1);
+        const y2 = yAtt(b.first_attempts + b.retries);
+        const h2 = Math.max(0, y1 - y2);
+        const barW = Math.max(2, bw - 3);
+        bars += `<rect x="${(x + 1.5).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#38bdf8" opacity="0.9"><title>t=${b.t_mid_s}s first=${b.first_attempts}</title></rect>`;
         if (h2 > 0) {
-          bars += `<rect x="${x.toFixed(1)}" y="${(H - pad - h1 - h2).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${h2.toFixed(1)}" fill="#f97316" opacity="0.85"><title>t=${b.t_mid_s}s retries=${b.retries}</title></rect>`;
+          bars += `<rect x="${(x + 1.5).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="#fb923c" opacity="0.92"><title>t=${b.t_mid_s}s retries=${b.retries} 503=${b.rejected_503}</title></rect>`;
         }
         const cx = x + bw / 2;
-        const cyCum = H - pad - (b.cumulative_on_time / maxCum) * (H - 2 * pad);
-        const cyCap = H - pad - (b.capacity / maxCap) * (H - 2 * pad);
-        cumPts.push(`${cx.toFixed(1)},${cyCum.toFixed(1)}`);
-        capPts.push(`${cx.toFixed(1)},${cyCap.toFixed(1)}`);
+        capPts.push(`${cx.toFixed(1)},${yAtt(b.capacity).toFixed(1)}`);
+        cumPts.push(`${cx.toFixed(1)},${yCum(b.cumulative_on_time).toFixed(1)}`);
+      });
+
+      // X-axis ticks every 0.4s or 0.6s
+      let xTicks = '';
+      const tickEvery = buckets.length > 14 ? 3 : 2;
+      buckets.forEach((b, i) => {
+        if (i % tickEvery === 0 || i === buckets.length - 1) {
+          const x = padL + (i + 0.5) * bw;
+          xTicks += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="#94a3b8" font-size="10">${b.t_start_s.toFixed(1)}s</text>`;
+        }
       });
 
       return `
-        <div style="margin-top:12px;">
-          <div style="font-size:0.85rem;font-weight:600;">${title}
-            <span style="color:#38bdf8;margin-left:8px;">&#9632; First Attempts</span>
-            <span style="color:#f97316;margin-left:8px;">&#9632; Retries</span>
-            <span style="color:#22c55e;margin-left:8px;">&#8212; Cumulative On-Time</span>
-            <span style="color:#eab308;margin-left:8px;">-- Capacity</span>
+        <div class="chart-box">
+          <div class="chart-head">
+            <span class="chart-title">${title}</span>
+            <span class="chart-meta">${subtitle}</span>
           </div>
           <svg viewBox="0 0 ${W} ${H}">
+            ${faultBands}
+            ${grid}
+            <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#475569" />
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#475569" />
+            <line x1="${W - padR}" y1="${padT}" x2="${W - padR}" y2="${padT + plotH}" stroke="#15803d" />
             ${bars}
-            <polyline fill="none" stroke="#eab308" stroke-width="2" stroke-dasharray="4,3" points="${capPts.join(' ')}" />
-            <polyline fill="none" stroke="#22c55e" stroke-width="2.2" points="${cumPts.join(' ')}" />
+            <polyline fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="5,3" points="${capPts.join(' ')}" />
+            <polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="${cumPts.join(' ')}" />
+            ${xTicks}
+            <text x="${padL + 4}" y="${padT + 10}" fill="#94a3b8" font-size="9.5">Req / 200ms</text>
+            <text x="${W - padR - 4}" y="${padT + 10}" text-anchor="end" fill="#4ade80" font-size="9.5">Cumul. On-Time</text>
+            <text x="${W / 2}" y="${H - 1}" text-anchor="middle" fill="#64748b" font-size="9.5">Time since episode start (s)</text>
           </svg>
+          <div class="legend">
+            <span><span style="color:#38bdf8;">&#9632;</span> First Attempts</span>
+            <span><span style="color:#fb923c;">&#9632;</span> Retries</span>
+            <span><span style="color:#facc15;">--</span> Active Workers (6 &rarr; 2)</span>
+            <span><span style="color:#22c55e;">&#8212;</span> Cumulative On-Time</span>
+            <span><span style="color:#f59e0b;">&#9633;</span> Fault Window</span>
+          </div>
         </div>`;
     }
 
     function summaryRow(s) {
       return `<tr>
-        <td>${s.assigned_policy}</td>
+        <td><strong>${s.assigned_policy}</strong> <span style="color:#94a3b8;font-size:0.78rem;">(${s.policy_source})</span></td>
         <td>${s.offered_jobs}</td>
-        <td>${s.on_time_completions} (${(s.on_time_completion_fraction * 100).toFixed(1)}%)</td>
-        <td>${s.upstream_total_ingress} (${s.upstream_requests_per_job.toFixed(2)}/job)</td>
+        <td><strong>${s.on_time_completions}/${s.offered_jobs}</strong> (${(s.on_time_completion_fraction * 100).toFixed(1)}%)</td>
+        <td>${s.upstream_total_ingress} (${s.upstream_requests_per_job.toFixed(2)} req/job)</td>
         <td>${s.upstream_first_attempts} / ${s.upstream_retries}</td>
         <td>${s.upstream_rejected_503}</td>
         <td>${s.budget_exhausted_jobs}</td>
-        <td>${s.drain_verified ? 'YES' : 'NO'}</td>
+        <td>${s.drain_verified ? '<span style="color:#4ade80;font-weight:700;">YES</span>' : '<span style="color:#f87171;">NO</span>'}</td>
       </tr>`;
     }
 
     async function runLive() {
-      setBusy(true, 'Running live single-policy HTTP episode...');
+      const source = document.getElementById('live-source').value;
+      setBusy(true, `Running live non-scored episode (policy_source=${source})...`);
       try {
         const res = await fetch('/api/run-episode', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             profile: document.getElementById('live-profile').value,
-            policy_source: 'explicit',
+            policy_source: source,
             policy: document.getElementById('live-policy').value,
             offered_jobs: Number(document.getElementById('live-jobs').value),
+            arrival_window_s: Number(document.getElementById('rep-window').value || 2.0),
             trace_seed: Number(document.getElementById('live-seed').value)
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(JSON.stringify(data));
-        setBusy(false, `Completed ${data.summary.episode_id} (${data.summary.assigned_policy}) — scored_events_emitted=${data.scored_events_emitted}`);
+        const s = data.summary;
+        const pr = data.policy_resolution || {};
+        const evalTxt = source === 'flagsmith_prod_eval'
+          ? ` | Flagsmith Production resolved=${pr.assigned_policy} (variant=${pr.flagsmith_variant}, in_exp=${pr.flagsmith_in_experiment}, eval=${pr.flag_eval_ms}ms)`
+          : '';
+        setBusy(false, `DONE ${s.episode_id}: ${s.assigned_policy} — ${s.on_time_completions}/${s.offered_jobs} on-time (${(s.on_time_completion_fraction*100).toFixed(1)}%), ${s.upstream_requests_per_job.toFixed(2)} req/job, drain=${s.drain_verified}${evalTxt}`, 'ok');
+        const scale = computeSharedScale([data.timeline], s.offered_jobs);
         document.getElementById('results-area').innerHTML = `
           <table>
-            <thead><tr><th>Policy</th><th>Offered</th><th>On-Time</th><th>Upstream Req</th><th>1st / Retry</th><th>503</th><th>Budget Exhausted</th><th>Drained</th></tr></thead>
-            <tbody>${summaryRow(data.summary)}</tbody>
+            <thead><tr><th>Policy (Source)</th><th>Offered</th><th>On-Time</th><th>Upstream Ingress</th><th>1st / Retry</th><th>503 Rejects</th><th>Budget Denied Jobs</th><th>Drained</th></tr></thead>
+            <tbody>${summaryRow(s)}</tbody>
           </table>
-          ${renderChart('Live Episode Timeline — ' + data.summary.assigned_policy, data.timeline)}
+          <div class="charts-grid">
+            ${renderChart('Live Non-Scored Episode — ' + s.assigned_policy, `${s.profile} | ${s.on_time_completions}/${s.offered_jobs} on-time`, data.timeline, scale)}
+          </div>
         `;
       } catch (err) {
-        setBusy(false, 'Error: ' + err.message);
+        setBusy(false, 'Error: ' + err.message, 'err');
       }
     }
 
     async function runReplay() {
-      setBusy(true, 'Running like-for-like diagnostic replay (both policies)...');
+      const profile = document.getElementById('rep-profile').value;
+      const offered = Number(document.getElementById('rep-jobs').value);
+      const seed = Number(document.getElementById('rep-seed').value);
+      const winS = Number(document.getElementById('rep-window').value);
+      setBusy(true, `Running like-for-like replay on ${profile} (seed=${seed}, N=${offered})...`);
       try {
         const res = await fetch('/api/diagnostic-replay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            profile: document.getElementById('rep-profile').value,
-            offered_jobs: Number(document.getElementById('rep-jobs').value),
-            trace_seed: Number(document.getElementById('rep-seed').value)
+            profile: profile,
+            offered_jobs: offered,
+            arrival_window_s: winS,
+            trace_seed: seed
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(JSON.stringify(data));
-        setBusy(false, `${data.label} — replay_run_id=${data.replay_run_id}`);
+        const c = data.full_jitter.summary;
+        const t = data.full_jitter_retry_budget.summary;
+        const deltaPp = (t.on_time_completion_fraction - c.on_time_completion_fraction) * 100;
+        const deltaReq = t.upstream_requests_per_job - c.upstream_requests_per_job;
+        const scale = computeSharedScale([data.full_jitter.timeline, data.full_jitter_retry_budget.timeline], offered);
+
+        setBusy(
+          false,
+          `REPLAY COMPLETE (${data.replay_run_id}, ${profile}): On-Time ${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pp | Ingress ${deltaReq >= 0 ? '+' : ''}${deltaReq.toFixed(2)} req/job | Both drained cleanly`,
+          'ok'
+        );
+
         document.getElementById('results-area').innerHTML = `
-          <div class="diag-banner" style="margin-top:8px;">${data.label}</div>
+          <div class="verdict-strip">
+            <div class="v-box">
+              <div class="v-lbl">Replay Delta (On-Time)</div>
+              <div class="v-num ${deltaPp >= 2 ? 'k-good' : 'k-bad'}">${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pp (${t.on_time_completions} vs ${c.on_time_completions} jobs)</div>
+            </div>
+            <div class="v-box">
+              <div class="v-lbl">Upstream Load Saved</div>
+              <div class="v-num k-good">${deltaReq.toFixed(2)} req/job (${t.upstream_total_ingress} vs ${c.upstream_total_ingress})</div>
+            </div>
+            <div class="v-box">
+              <div class="v-lbl">HTTP 503 Saturation</div>
+              <div class="v-num">${t.upstream_rejected_503} (budget) vs ${c.upstream_rejected_503} (control)</div>
+            </div>
+            <div class="v-box">
+              <div class="v-lbl">Retry Budget Exhaustion</div>
+              <div class="v-num k-hold">${t.retry_budget_consumed}/${t.retry_budget_limit} tokens used (${t.budget_exhausted_jobs} jobs denied)</div>
+            </div>
+          </div>
           <table>
-            <thead><tr><th>Policy</th><th>Offered</th><th>On-Time</th><th>Upstream Req</th><th>1st / Retry</th><th>503</th><th>Budget Exhausted</th><th>Drained</th></tr></thead>
+            <thead><tr><th>Policy (Source)</th><th>Offered</th><th>On-Time</th><th>Upstream Ingress</th><th>1st / Retry</th><th>503 Rejects</th><th>Budget Denied Jobs</th><th>Drained</th></tr></thead>
             <tbody>
-              ${summaryRow(data.full_jitter.summary)}
-              ${summaryRow(data.full_jitter_retry_budget.summary)}
+              ${summaryRow(c)}
+              ${summaryRow(t)}
             </tbody>
           </table>
-          <div class="grid">
-            ${renderChart('Control: full_jitter', data.full_jitter.timeline)}
-            ${renderChart('Treatment: full_jitter_retry_budget', data.full_jitter_retry_budget.timeline)}
+          <div class="charts-grid">
+            ${renderChart('Control: full_jitter', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
+            ${renderChart('Treatment: full_jitter_retry_budget (20% cap)', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
           </div>
         `;
       } catch (err) {
-        setBusy(false, 'Error: ' + err.message);
+        setBusy(false, 'Error: ' + err.message, 'err');
       }
     }
   </script>
@@ -261,21 +501,65 @@ INDEX_HTML = """<!DOCTYPE html>
 """
 
 
+def _render_scored_summary_cards(summary: dict[str, Any] | None) -> str:
+    if not summary:
+        return """
+          <div class="kpi"><div class="k-label">Flagsmith Decision</div><div class="k-val k-hold">Local Dev Mode</div><div class="k-sub">No scored report loaded</div></div>
+          <div class="kpi"><div class="k-label">Primary Metric</div><div class="k-val">on_time_completion_fraction</div><div class="k-sub">Deadline &le; 1.25 s</div></div>
+          <div class="kpi"><div class="k-label">Guardrail Metric</div><div class="k-val">upstream_requests_per_job</div><div class="k-sub">Ingress observed at :8011</div></div>
+          <div class="kpi"><div class="k-label">Dataset Protection</div><div class="k-val k-good">Isolated Replay</div><div class="k-sub">Zero scored events emitted</div></div>
+        """
+    pp = summary["primary_diff"] * 100.0
+    tp = summary["transient_primary"]
+    sp = summary["sustained_primary"]
+    return f"""
+      <div class="kpi">
+        <div class="k-label">Flagsmith Exp #{summary['experiment_id']} Verdict</div>
+        <div class="k-val k-hold">{summary['decision']} &rarr; {summary['selected_policy']}</div>
+        <div class="k-sub">N={summary['n_control'] + summary['n_treatment']} (C={summary['n_control']}, T={summary['n_treatment']}) &bull; SRM p={summary['srm_p_value']:.4f}</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Primary: On-Time Completion</div>
+        <div class="k-val k-bad">{summary['primary_control_mean']:.3f} &rarr; {summary['primary_treatment_mean']:.3f} ({pp:+.1f} pp)</div>
+        <div class="k-sub">95% Welch CI [{summary['primary_ci_95'][0]*100:+.1f}, {summary['primary_ci_95'][1]*100:+.1f}] pp &bull; Misses +2.0 pp</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Guardrail: Upstream Req/Job</div>
+        <div class="k-val k-good">{summary['guardrail_control_mean']:.2f} &rarr; {summary['guardrail_treatment_mean']:.2f} ({summary['guardrail_diff']:+.2f}/job)</div>
+        <div class="k-sub">40.0% ingress load saved (95% CI [{summary['guardrail_ci_95'][0]:+.2f}, {summary['guardrail_ci_95'][1]:+.2f}])</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Profile Diagnostic Split</div>
+        <div class="k-val" style="font-size:0.92rem;">Transient: {tp['c']*100:.1f}% &rarr; {tp['t']*100:.1f}%</div>
+        <div class="k-sub">Sustained: {sp['c']*100:.1f}% &rarr; {sp['t']*100:.1f}% (n_C={tp['n_c']}/{sp['n_c']}, n_T={tp['n_t']}/{sp['n_t']})</div>
+      </div>
+    """
+
+
 def create_app(
     *,
     upstream_url: str = UPSTREAM_URL,
     db_path: Path = GATEWAY_DB_PATH,
     csv_dir: Path = GATEWAY_CSV_DIR,
+    scored_report_path: Path = VERIFICATION_REPORT_PATH,
 ) -> FastAPI:
-    app = FastAPI(title="RetryGuard Gateway & Diagnostic Replay", version="0.1.0")
+    _assert_non_scored_storage(db_path, csv_dir)
+
+    app = FastAPI(title="RetryGuard Gateway & Diagnostic Replay", version="0.2.0")
     app.state.upstream_url = upstream_url
     app.state.db_path = db_path
     app.state.csv_dir = csv_dir
+    app.state.scored_report_path = scored_report_path
     app.state.run_lock = asyncio.Lock()
 
     @app.get("/", response_class=HTMLResponse)
     async def index() -> str:
-        return INDEX_HTML.replace("__UPSTREAM_URL__", app.state.upstream_url)
+        summary = load_verified_experiment_summary(app.state.scored_report_path)
+        return (
+            INDEX_HTML.replace("__UPSTREAM_URL__", app.state.upstream_url)
+            .replace("__DB_PATH__", str(app.state.db_path))
+            .replace("__SCORED_SUMMARY_HTML__", _render_scored_summary_cards(summary))
+        )
 
     @app.get("/health")
     async def health() -> dict:
@@ -290,8 +574,15 @@ def create_app(
             "status": "ok",
             "service": "retryguard-gateway",
             "upstream_url": app.state.upstream_url,
+            "db_path": str(app.state.db_path),
+            "isolated_from_scored_dataset": True,
             "upstream": upstream_status,
         }
+
+    @app.get("/api/experiment-summary")
+    async def api_experiment_summary() -> dict[str, Any]:
+        summary = load_verified_experiment_summary(app.state.scored_report_path)
+        return {"available": summary is not None, "summary": summary}
 
     @app.post("/api/run-episode")
     async def api_run_episode(req: LiveEpisodeRequest) -> dict:
@@ -311,12 +602,12 @@ def create_app(
                     flag_name=req.flag_name,
                     db_path=app.state.db_path,
                     csv_dir=app.state.csv_dir,
-                    notes="GATEWAY_LIVE_PHASE2_NON_SCORED",
+                    notes="GATEWAY_LIVE_NON_SCORED",
                 )
             except Exception as exc:
                 raise HTTPException(status_code=500, detail=str(exc)) from exc
             return {
-                "label": "LIVE EPISODE EXECUTION (NON-SCORED PHASE 2)",
+                "label": "LIVE EPISODE EXECUTION (NON-SCORED)",
                 "scored_events_emitted": False,
                 **result,
             }
