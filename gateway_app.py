@@ -286,6 +286,12 @@ INDEX_HTML = """<!DOCTYPE html>
     .chart-meta { font-size: 11px; color: var(--text-3); font-family: ui-monospace, monospace; }
     .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--text-2); margin-top: 4px; }
     svg { width: 100%; height: auto; display: block; }
+    .sdk-proof {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; margin-bottom: 10px; border-radius: 6px;
+      background: #f5f3ff; border: 1px solid #ddd6fe; color: #3b0764;
+      font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
   </style>
 </head>
 <body>
@@ -412,7 +418,7 @@ INDEX_HTML = """<!DOCTYPE html>
       return { maxAtt, maxCum: Math.max(10, offeredJobs), maxTime };
     }
 
-    function renderChart(title, subtitle, buckets, scale) {
+    function renderChart(title, subtitle, buckets, scale, opts = {}) {
       if (!buckets || !buckets.length) return '';
       const W = 500, H = 228;
       const padL = 38, padR = 38, padT = 22, padB = 30;
@@ -462,10 +468,20 @@ INDEX_HTML = """<!DOCTYPE html>
 
       let xTicks = '';
       const tickEvery = buckets.length > 14 ? 3 : 2;
+      let capMarker = '';
       buckets.forEach((b, i) => {
-        if (i % tickEvery === 0 || i === buckets.length - 1) {
+        const is18 = buckets.length <= 14 && Math.abs(b.t_start_s - 1.8) < 0.05;
+        if (i % tickEvery === 0 || i === buckets.length - 1 || is18) {
           const x = padL + (i + 0.5) * bw;
-          xTicks += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="9.5">${b.t_start_s.toFixed(1)}s</text>`;
+          const col = is18 && opts.markCapDry ? '#dc2626' : '#64748b';
+          const fw = is18 && opts.markCapDry ? '700' : '400';
+          xTicks += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="${fw}">${b.t_start_s.toFixed(1)}s</text>`;
+        }
+        if (is18 && opts.markCapDry) {
+          const mx = padL + (i + 0.5) * bw;
+          capMarker = `<line x1="${mx.toFixed(1)}" y1="${padT + 14}" x2="${mx.toFixed(1)}" y2="${padT + plotH}" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3,2" />`
+            + `<rect x="${(mx - 42).toFixed(1)}" y="${padT + 2}" width="84" height="14" rx="3" fill="#fef2f2" stroke="#fca5a5" />`
+            + `<text x="${mx.toFixed(1)}" y="${padT + 12}" text-anchor="middle" fill="#b91c1c" font-size="8.5" font-weight="700">1.8s: 0 tickets left</text>`;
         }
       });
 
@@ -482,6 +498,7 @@ INDEX_HTML = """<!DOCTYPE html>
             <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" />
             <line x1="${W - padR}" y1="${padT}" x2="${W - padR}" y2="${padT + plotH}" stroke="#86efac" />
             ${bars}
+            ${capMarker}
             <polyline fill="none" stroke="#ca8a04" stroke-width="1.8" stroke-dasharray="4,3" points="${capPts.join(' ')}" />
             <polyline fill="none" stroke="#16a34a" stroke-width="2.2" points="${cumPts.join(' ')}" />
             ${xTicks}
@@ -541,6 +558,10 @@ INDEX_HTML = """<!DOCTYPE html>
         setBusy(false, `DONE (${envName}): ${s.assigned_policy} — ${s.on_time_completions}/${s.offered_jobs} on-time, ${s.upstream_requests_per_job.toFixed(2)} req/job (${pr.flag_eval_ms}ms)`, 'ok');
         const scale = computeSharedScale([data.timeline], s.offered_jobs);
         document.getElementById('results-area').innerHTML = `
+          <div class="sdk-proof">
+            <span><strong>Flagsmith :8000 SDK</strong> &rarr; env=<strong>${envName}</strong> | flag=<strong>retry_policy</strong> | resolved=<strong>${pr.assigned_policy}</strong> (variant=${pr.flagsmith_variant || "default"})</span>
+            <span>eval=${pr.flag_eval_ms}ms &bull; enable_events=False</span>
+          </div>
           <table>
             <thead><tr><th>Policy</th><th>Req</th><th>Finished On Time</th><th>Server Hits</th><th>1st / Retries</th><th>503 Rejects</th><th>Cap Blocked</th><th>Cleared</th></tr></thead>
             <tbody>${summaryRow(s)}</tbody>
@@ -581,7 +602,7 @@ INDEX_HTML = """<!DOCTYPE html>
 
         setBusy(
           false,
-          `COMPARISON COMPLETE (${profile}): On-Time ${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pts | Server Load ${deltaReq >= 0 ? '+' : ''}${deltaReq.toFixed(2)} req/job`,
+          `1-BURST SAMPLE (${offered} jobs, ${profile}): On-Time ${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pts | Load ${deltaReq >= 0 ? '+' : ''}${deltaReq.toFixed(2)} req/job`,
           'ok'
         );
 
@@ -613,7 +634,7 @@ INDEX_HTML = """<!DOCTYPE html>
           </table>
           <div class="charts-grid">
             ${renderChart('Option A · Normal Retries', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
-            ${renderChart('Option B · 10-Retry Cap', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
+            ${renderChart('Option B · 10-Retry Cap', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale, { markCapDry: t.budget_exhausted_jobs > 0 })}
           </div>
         `;
       } catch (err) {
