@@ -116,175 +116,292 @@ INDEX_HTML = """<!DOCTYPE html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RetryGuard — Gateway & Diagnostic Replay</title>
+  <title>RetryGuard — Gateway &amp; Diagnostic Replay</title>
   <style>
-    :root { font-family: Inter, system-ui, -apple-system, sans-serif; color: #e2e8f0; background: #0b1220; }
-    body { margin: 0; padding: 20px 24px 28px; max-width: 1220px; margin-inline: auto; line-height: 1.4; }
-    .header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
-    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.01em; color: #f8fafc; }
-    .sub { color: #94a3b8; font-size: 0.9rem; margin-top: 3px; }
-    .pill-ok { display: inline-block; background: #052e16; border: 1px solid #16a34a; color: #86efac; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
-    .diag-banner {
-      background: #271a06; border: 1px solid #d97706; color: #fde68a;
-      padding: 9px 14px; border-radius: 8px; font-size: 0.86rem; font-weight: 600;
-      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #64748b;
+      --brand: #5d2fe6;
+      --brand-hover: #4c22cc;
+      --good: #15803d;
+      --good-bg: #f0fdf4;
+      --good-bd: #bbf7d0;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --bad-bd: #fecaca;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-bd: #fde68a;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .kpi-strip {
-      display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-size: 13.5px; line-height: 1.45;
+      font-variant-numeric: tabular-nums;
     }
-    .kpi {
-      background: #111c33; border: 1px solid #293855; border-radius: 9px; padding: 10px 12px;
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em; background: var(--surface-muted); color: #334155;
+      padding: 1px 5px; border-radius: 4px;
     }
-    .kpi .k-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
-    .kpi .k-val { font-size: 1.05rem; font-weight: 700; color: #f8fafc; margin-top: 3px; }
-    .kpi .k-sub { font-size: 0.77rem; color: #cbd5e1; margin-top: 2px; }
-    .k-hold { color: #fbbf24 !important; }
-    .k-bad { color: #f87171 !important; }
-    .k-good { color: #4ade80 !important; }
-    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin-bottom: 14px; }
-    @media (max-width: 900px) { .grid, .kpi-strip { grid-template-columns: 1fr; } }
-    .card { background: #131e33; border: 1px solid #2d3e5e; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; }
-    .card h3 { margin: 0 0 6px; font-size: 1.02rem; color: #f8fafc; }
-    .ab-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 6px 0 4px; }
-    .ab-pill { background: #0b1220; border: 1px solid #293855; border-radius: 7px; padding: 7px 9px; font-size: 0.77rem; color: #cbd5e1; }
-    .ab-pill strong { display: block; font-size: 0.8rem; margin-bottom: 2px; }
-    .ab-pill.a strong { color: #7dd3fc; }
-    .ab-pill.b strong { color: #fbbf24; }
-    .ab-pill.live strong { color: #4ade80; }
-    .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-top: 8px; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 6px; background: var(--brand);
+      display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+    .brand-sub { font-size: 12px; color: var(--text-3); margin-left: 6px; font-weight: 500; }
+    .top-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 9px; border-radius: 5px; font-size: 12px; font-weight: 500;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+    }
+    .tag.safe { background: var(--good-bg); border-color: var(--good-bd); color: var(--good); }
+    .dot-live { width: 6px; height: 6px; border-radius: 50%; background: #16a34a; }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 14px 20px 22px; }
+
+    .kpi-bar {
+      display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr));
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      margin-bottom: 14px; overflow: hidden;
+    }
+    .kpi { padding: 10px 14px; border-right: 1px solid var(--border); }
+    .kpi:last-child { border-right: 0; }
+    .k-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
+    .k-val { font-size: 15px; font-weight: 700; margin-top: 2px; color: var(--text); }
+    .k-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+    .k-hold { color: var(--warn); }
+    .k-bad { color: var(--bad); }
+    .k-good { color: var(--good); }
+
+    .workbench { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
+    @media (max-width: 960px) {
+      .workbench { grid-template-columns: 1fr; }
+      .kpi-bar { grid-template-columns: repeat(2, 1fr); }
+      .kpi { border-bottom: 1px solid var(--border); }
+    }
+    @media (max-width: 600px) { .kpi-bar { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .rail { padding: 12px 14px; }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      background: var(--surface-muted); padding: 3px; border-radius: 6px; margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: 0; background: transparent; color: var(--text-2); font-size: 12.5px; font-weight: 600;
+      padding: 6px 8px; border-radius: 5px; cursor: pointer; transition: all 0.12s ease;
+    }
+    .tab-btn.active {
+      background: var(--surface); color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .hidden { display: none; }
+    .rail-desc { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-top: 9px; }
     select, input {
-      width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 9px;
-      border-radius: 6px; border: 1px solid #475569; background: #0b1220; color: #f8fafc; font-size: 0.88rem;
+      width: 100%; margin-top: 4px; padding: 7px 9px; border-radius: 6px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+      font-size: 13px; font-family: inherit;
     }
-    button {
-      margin-top: 12px; padding: 9px 14px; border-radius: 6px; border: 0;
-      font-weight: 700; font-size: 0.88rem; cursor: pointer; background: #38bdf8; color: #0b1220;
+    select:focus, input:focus { outline: 2px solid rgba(93, 47, 230, 0.22); border-color: var(--brand); }
+    .form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .action-btn {
+      width: 100%; margin-top: 13px; padding: 9px 12px; border-radius: 6px; border: 0;
+      font-size: 13px; font-weight: 600; cursor: pointer; background: #0f172a; color: #ffffff;
     }
-    button.warn { background: #f59e0b; color: #0b1220; }
-    button:disabled { opacity: 0.5; cursor: wait; }
+    .action-btn:hover { background: #1e293b; }
+    .action-btn.brand { background: var(--brand); }
+    .action-btn.brand:hover { background: var(--brand-hover); }
+    .action-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .spec-list {
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .spec-item { font-size: 12px; color: var(--text-2); }
+    .spec-item strong { display: block; color: var(--text); font-size: 12px; }
+    .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+
+    .main-pane { overflow: hidden; }
     .status-bar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-      padding: 8px 12px; border-radius: 7px; background: #0b1220; border: 1px solid #2d3e5e;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #7dd3fc;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px; border-bottom: 1px solid var(--border); background: #fcfcfd; flex-wrap: nowrap;
+      font-size: 12.5px; color: var(--text-2);
     }
-    .status-bar.ok { border-color: #16a34a; color: #86efac; }
-    .status-bar.err { border-color: #dc2626; color: #fca5a5; }
+    .status-bar.ok { background: var(--good-bg); border-bottom-color: var(--good-bd); color: var(--good); font-weight: 600; }
+    .status-bar.err { background: var(--bad-bg); border-bottom-color: var(--bad-bd); color: var(--bad); font-weight: 600; }
+    .mono-pill {
+      flex-shrink: 0; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+      padding: 2px 8px; border-radius: 5px;
+    }
+
+    .results-body { padding: 12px 14px; }
+    .empty-state {
+      padding: 36px 20px; text-align: center; color: var(--text-2);
+      border: 1px dashed var(--border-strong); border-radius: 6px; background: var(--bg);
+    }
+    .empty-state h3 { margin: 0 0 6px; font-size: 14px; color: var(--text); }
+    .empty-state p { margin: 0 auto; max-width: 520px; font-size: 12.5px; color: var(--text-3); }
+
     .verdict-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px;
+      display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr));
+      border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 10px;
     }
-    .v-box { background: #0b1220; border: 1px solid #2d3e5e; border-radius: 7px; padding: 8px 10px; }
-    .v-box .v-lbl { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; }
-    .v-box .v-num { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.87rem; }
-    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #26344f; }
-    th { color: #94a3b8; font-weight: 600; font-size: 0.8rem; }
-    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 14px; margin-top: 12px; }
-    .chart-box { background: #0b1220; border: 1px solid #26344f; border-radius: 8px; padding: 10px 12px; }
-    .chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .chart-title { font-size: 0.9rem; font-weight: 700; color: #f8fafc; }
-    .chart-meta { font-size: 0.78rem; color: #94a3b8; font-family: ui-monospace, monospace; }
-    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.76rem; color: #cbd5e1; margin-top: 8px; }
+    @media (max-width: 720px) { .verdict-strip { grid-template-columns: repeat(2, 1fr); } }
+    .v-box { padding: 8px 10px; background: var(--bg); border-right: 1px solid var(--border); }
+    .v-box:last-child { border-right: 0; }
+    .v-lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
+    .v-num { font-size: 13.5px; font-weight: 700; margin-top: 2px; color: var(--text); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 12px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    th {
+      background: var(--bg); color: var(--text-3); font-weight: 600; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 820px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; background: var(--surface); }
+    .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+    .chart-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .chart-meta { font-size: 11px; color: var(--text-3); font-family: ui-monospace, monospace; }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--text-2); margin-top: 4px; }
     svg { width: 100%; height: auto; display: block; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <h1>RetryGuard Gateway (:8010 &rarr; :8011)</h1>
-      <div class="sub">Compare retry rules under real server slowdowns, or test the live policy served by Flagsmith</div>
-    </div>
-    <span class="pill-ok">Scored Dataset Protected &bull; Demo DB: __DB_PATH__</span>
-  </div>
-
-  <div class="diag-banner" id="mode-banner">
-    <span>DEMO SANDBOX &mdash; ZERO SCORED FLAGSMITH EVENTS EMITTED</span>
-    <span style="font-family:ui-monospace,monospace;font-size:0.8rem;">Backend: __UPSTREAM_URL__</span>
-  </div>
-
-  <div class="kpi-strip" id="scored-kpi-strip">__SCORED_SUMMARY_HTML__</div>
-
-  <div class="grid">
-    <div class="card">
-      <h3>Compare Both Policies (A vs B)</h3>
-      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:2px;">
-        Sends the exact same burst twice on :8011 so you can compare A vs B directly:
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">R</div>
+      <div>
+        <span class="brand-title">RetryGuard</span>
+        <span class="brand-sub">Gateway :8010 &rarr; Upstream :8011</span>
       </div>
-      <div class="ab-grid">
-        <div class="ab-pill a">
-          <strong>A &middot; Normal Retries (<code>full_jitter</code>)</strong>
-          Control &middot; up to 4 retries/job, no pool cap
+    </div>
+    <div class="top-meta">
+      <span class="tag safe"><span class="dot-live"></span>Scored Dataset Protected</span>
+      <span class="tag">Demo DB: <code>__DB_PATH__</code></span>
+      <span class="tag">Backend: <code>__UPSTREAM_URL__</code></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-bar" id="scored-kpi-strip">__SCORED_SUMMARY_HTML__</section>
+
+    <section class="workbench">
+      <aside class="panel rail">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="tab-replay" onclick="switchTab('replay')">Compare A vs B</button>
+          <button type="button" class="tab-btn" id="tab-live" onclick="switchTab('live')">Live Flagsmith</button>
         </div>
-        <div class="ab-pill b">
-          <strong>B &middot; 10-Retry Cap (<code>retry_budget</code>)</strong>
-          Treatment &middot; shares 10 retries across the wave
+
+        <div id="panel-replay">
+          <div class="rail-desc">Replays the exact same request burst twice on <code>:8011</code> so you can compare policies side by side.</div>
+          <label>Slowdown Scenario
+            <select id="rep-profile">
+              <option value="transient_brownout" selected>Brief Slowdown (0.8s–2.0s, recovers)</option>
+              <option value="sustained_degradation">Long Slowdown (0.5s–4.0s, no recovery)</option>
+              <option value="healthy">Healthy Server (0 faults, baseline)</option>
+            </select>
+          </label>
+          <div class="form-2">
+            <label>Random Seed <input id="rep-seed" type="number" value="202" min="0" /></label>
+            <label>Requests <input id="rep-jobs" type="number" value="50" min="5" max="500" /></label>
+          </div>
+          <label>Burst Window (s) <input id="rep-window" type="number" value="2.0" step="0.5" min="0.5" max="30" /></label>
+          <button class="action-btn" id="btn-replay" onclick="runReplay()">Run A vs B Comparison</button>
+
+          <div class="spec-list">
+            <div class="spec-item">
+              <strong><span class="sw" style="background:#3b82f6;"></span>A &middot; Normal Retries (<code>full_jitter</code>)</strong>
+              Control &middot; up to 4 retries/job, no shared pool cap.
+            </div>
+            <div class="spec-item">
+              <strong><span class="sw" style="background:#f97316;"></span>B &middot; 10-Retry Cap (<code>retry_budget</code>)</strong>
+              Treatment &middot; shares 10 retry tickets across the whole wave.
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="form-row">
-        <label>Slowdown Scenario
-          <select id="rep-profile">
-            <option value="transient_brownout" selected>Brief Slowdown (0.8s–2.0s, recovers)</option>
-            <option value="sustained_degradation">Long Slowdown (0.5s–4.0s, no recovery)</option>
-            <option value="healthy">Healthy Server (0 faults, baseline)</option>
-          </select>
-        </label>
-        <label>Random Seed (Same Traffic) <input id="rep-seed" type="number" value="202" min="0" /></label>
-      </div>
-      <div class="form-row">
-        <label>Total Requests <input id="rep-jobs" type="number" value="50" min="5" max="500" /></label>
-        <label>Burst Duration (s) <input id="rep-window" type="number" value="2.0" step="0.5" min="0.5" max="30" /></label>
-      </div>
-      <button class="warn" id="btn-replay" onclick="runReplay()" style="align-self:flex-start;">Run A vs B Comparison</button>
-    </div>
 
-    <div class="card">
-      <h3>Test Live Flagsmith Flag</h3>
-      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:2px;">
-        Queries Flagsmith (:8000) for the live <code>retry_policy</code> flag and runs 1 burst:
-      </div>
-      <div class="ab-pill live" style="margin:6px 0 4px;">
-        <strong>Live Flagsmith SDK (<code>enable_events=False</code>)</strong>
-        Evaluates <code>retry_policy</code> straight from Flagsmith &mdash; no manual override, 0 scored events.
-      </div>
-      <div class="form-row">
-        <label>Flagsmith Environment
-          <select id="live-source">
-            <option value="flagsmith_prod_eval" selected>Production (live flag)</option>
-            <option value="flagsmith_dev">Development (sandbox)</option>
-          </select>
-        </label>
-        <label>Slowdown Scenario
-          <select id="live-profile">
-            <option value="transient_brownout" selected>Brief Slowdown (0.8–2.0s)</option>
-            <option value="sustained_degradation">Long Slowdown (0.5–4.0s)</option>
-            <option value="healthy">Healthy Server (0 faults)</option>
-          </select>
-        </label>
-      </div>
-      <div class="form-row">
-        <label>Total Requests <input id="live-jobs" type="number" value="50" min="5" max="500" /></label>
-        <label>Random Seed <input id="live-seed" type="number" value="101" min="0" /></label>
-      </div>
-      <button id="btn-live" onclick="runLive()" style="align-self:flex-start;">Run Live Flagsmith Check</button>
-    </div>
-  </div>
+        <div id="panel-live" class="hidden">
+          <div class="rail-desc">Queries Flagsmith (<code>:8000</code>) for the live <code>retry_policy</code> flag and runs 1 burst.</div>
+          <label>Flagsmith Environment
+            <select id="live-source">
+              <option value="flagsmith_prod_eval" selected>Production (live flag)</option>
+              <option value="flagsmith_dev">Development (sandbox)</option>
+            </select>
+          </label>
+          <label>Slowdown Scenario
+            <select id="live-profile">
+              <option value="transient_brownout" selected>Brief Slowdown (0.8–2.0s)</option>
+              <option value="sustained_degradation">Long Slowdown (0.5–4.0s)</option>
+              <option value="healthy">Healthy Server (0 faults)</option>
+            </select>
+          </label>
+          <div class="form-2">
+            <label>Requests <input id="live-jobs" type="number" value="50" min="5" max="500" /></label>
+            <label>Seed <input id="live-seed" type="number" value="101" min="0" /></label>
+          </div>
+          <button class="action-btn brand" id="btn-live" onclick="runLive()">Run Live Flagsmith Check</button>
 
-  <div class="card">
-    <div class="status-bar" id="status-line">
-      <span>Ready. Compare A vs B or test which rule Flagsmith Production is serving live.</span>
-      <span>Scored Events Emitted: 0</span>
-    </div>
-    <div id="results-area"></div>
-  </div>
+          <div class="spec-list">
+            <div class="spec-item">
+              <strong>Flagsmith SDK (<code>enable_events=False</code>)</strong>
+              Resolves live environment config directly from Flagsmith with zero scored telemetry emitted.
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel main-pane">
+        <div class="status-bar" id="status-line">
+          <span>Ready. Run A vs B comparison or switch to Live Flagsmith to test environment flags.</span>
+          <span class="mono-pill">Scored Events Emitted: 0</span>
+        </div>
+        <div class="results-body" id="results-area">
+          <div class="empty-state">
+            <h3>Bounded Backend Ready (:8011)</h3>
+            <p>2 slow workers &bull; 8 waiting slots &bull; 1.25s user deadline. Click <strong>Run A vs B Comparison</strong> on the left to execute live HTTP traffic and inspect the timeline breakdown.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
 
   <script>
+    function switchTab(mode) {
+      const isReplay = mode === 'replay';
+      document.getElementById('tab-replay').classList.toggle('active', isReplay);
+      document.getElementById('tab-live').classList.toggle('active', !isReplay);
+      document.getElementById('panel-replay').classList.toggle('hidden', !isReplay);
+      document.getElementById('panel-live').classList.toggle('hidden', isReplay);
+    }
 
     function setBusy(busy, msg, tone = '') {
       document.getElementById('btn-live').disabled = busy;
       document.getElementById('btn-replay').disabled = busy;
       const bar = document.getElementById('status-line');
       bar.className = 'status-bar' + (tone ? ' ' + tone : '');
-      bar.innerHTML = `<span>${msg}</span><span>Scored Events Emitted: 0</span>`;
+      bar.innerHTML = `<span>${msg}</span><span class="mono-pill">Scored Events Emitted: 0</span>`;
     }
 
     function computeSharedScale(bucketArrays, offeredJobs) {
@@ -297,8 +414,8 @@ INDEX_HTML = """<!DOCTYPE html>
 
     function renderChart(title, subtitle, buckets, scale) {
       if (!buckets || !buckets.length) return '';
-      const W = 560, H = 268;
-      const padL = 44, padR = 44, padT = 26, padB = 34;
+      const W = 500, H = 228;
+      const padL = 38, padR = 38, padT = 22, padB = 30;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
       const bw = plotW / buckets.length;
@@ -311,22 +428,22 @@ INDEX_HTML = """<!DOCTYPE html>
         const valAtt = Math.round((scale.maxAtt * step) / 4);
         const valCum = Math.round((scale.maxCum * step) / 4);
         const y = padT + plotH - (step / 4) * plotH;
-        grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-dasharray="3,3" />`;
-        grid += `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10">${valAtt}</text>`;
-        grid += `<text x="${W - padR + 6}" y="${(y + 3).toFixed(1)}" text-anchor="start" fill="#4ade80" font-size="10">${valCum}</text>`;
+        grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9.5">${valAtt}</text>`;
+        grid += `<text x="${W - padR + 5}" y="${(y + 3).toFixed(1)}" text-anchor="start" fill="#15803d" font-size="9.5">${valCum}</text>`;
       }
 
-      // Fault shading + capacity step (workers plotted cleanly on left scale)
       const baseCap = Math.max(...buckets.map(b => b.capacity));
       let faultBands = '';
       let capPts = [];
       let bars = '';
       let cumPts = [];
 
-      buckets.forEach((b, i) => {
-        const x = padL + i * bw;
+      buckets.forEach((b) => {
+        const idx = buckets.indexOf(b);
+        const x = padL + idx * bw;
         if (b.capacity < baseCap) {
-          faultBands += `<rect x="${x.toFixed(1)}" y="${padT}" width="${bw.toFixed(1)}" height="${plotH}" fill="#f59e0b" opacity="0.14" />`;
+          faultBands += `<rect x="${x.toFixed(1)}" y="${padT}" width="${bw.toFixed(1)}" height="${plotH}" fill="#fef3c7" opacity="0.85" />`;
         }
         const yBase = yAtt(0);
         const y1 = yAtt(b.first_attempts);
@@ -334,22 +451,21 @@ INDEX_HTML = """<!DOCTYPE html>
         const y2 = yAtt(b.first_attempts + b.retries);
         const h2 = Math.max(0, y1 - y2);
         const barW = Math.max(2, bw - 3);
-        bars += `<rect x="${(x + 1.5).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#38bdf8" opacity="0.9"><title>t=${b.t_mid_s}s first=${b.first_attempts}</title></rect>`;
+        bars += `<rect x="${(x + 1.5).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#3b82f6" rx="1"><title>t=${b.t_mid_s}s first=${b.first_attempts}</title></rect>`;
         if (h2 > 0) {
-          bars += `<rect x="${(x + 1.5).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="#fb923c" opacity="0.92"><title>t=${b.t_mid_s}s retries=${b.retries} 503=${b.rejected_503}</title></rect>`;
+          bars += `<rect x="${(x + 1.5).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="#f97316" rx="1"><title>t=${b.t_mid_s}s retries=${b.retries} 503=${b.rejected_503}</title></rect>`;
         }
         const cx = x + bw / 2;
         capPts.push(`${cx.toFixed(1)},${yAtt(b.capacity).toFixed(1)}`);
         cumPts.push(`${cx.toFixed(1)},${yCum(b.cumulative_on_time).toFixed(1)}`);
       });
 
-      // X-axis ticks every 0.4s or 0.6s
       let xTicks = '';
       const tickEvery = buckets.length > 14 ? 3 : 2;
       buckets.forEach((b, i) => {
         if (i % tickEvery === 0 || i === buckets.length - 1) {
           const x = padL + (i + 0.5) * bw;
-          xTicks += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="#94a3b8" font-size="10">${b.t_start_s.toFixed(1)}s</text>`;
+          xTicks += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="9.5">${b.t_start_s.toFixed(1)}s</text>`;
         }
       });
 
@@ -362,23 +478,22 @@ INDEX_HTML = """<!DOCTYPE html>
           <svg viewBox="0 0 ${W} ${H}">
             ${faultBands}
             ${grid}
-            <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#475569" />
-            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#475569" />
-            <line x1="${W - padR}" y1="${padT}" x2="${W - padR}" y2="${padT + plotH}" stroke="#15803d" />
+            <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#cbd5e1" />
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" />
+            <line x1="${W - padR}" y1="${padT}" x2="${W - padR}" y2="${padT + plotH}" stroke="#86efac" />
             ${bars}
-            <polyline fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="5,3" points="${capPts.join(' ')}" />
-            <polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="${cumPts.join(' ')}" />
+            <polyline fill="none" stroke="#ca8a04" stroke-width="1.8" stroke-dasharray="4,3" points="${capPts.join(' ')}" />
+            <polyline fill="none" stroke="#16a34a" stroke-width="2.2" points="${cumPts.join(' ')}" />
             ${xTicks}
-            <text x="${padL}" y="14" text-anchor="start" fill="#94a3b8" font-size="9.5" font-weight="600">Req / 200ms</text>
-            <text x="${W - padR}" y="14" text-anchor="end" fill="#4ade80" font-size="9.5" font-weight="600">On-Time Total</text>
-            <text x="${W / 2}" y="${H - 1}" text-anchor="middle" fill="#64748b" font-size="9.5">Seconds into burst</text>
+            <text x="${padL}" y="13" text-anchor="start" fill="#475569" font-size="9" font-weight="600">Req / 200ms</text>
+            <text x="${W - padR}" y="13" text-anchor="end" fill="#15803d" font-size="9" font-weight="600">On-Time Total</text>
           </svg>
           <div class="legend">
-            <span><span style="color:#38bdf8;">&#9632;</span> First Tries</span>
-            <span><span style="color:#fb923c;">&#9632;</span> Retries</span>
-            <span><span style="color:#facc15;">--</span> Workers (6 &rarr; 2)</span>
-            <span><span style="color:#22c55e;">&#8212;</span> Finished On Time</span>
-            <span><span style="color:#f59e0b;">&#9633;</span> Slowdown Window</span>
+            <span><span style="color:#3b82f6;">&#9632;</span> First Tries</span>
+            <span><span style="color:#f97316;">&#9632;</span> Retries</span>
+            <span><span style="color:#ca8a04;">--</span> Workers (6&rarr;2)</span>
+            <span><span style="color:#16a34a;">&#8212;</span> Finished On Time</span>
+            <span><span style="color:#d97706;">&#9632;</span> Slowdown</span>
           </div>
         </div>`;
     }
@@ -398,7 +513,7 @@ INDEX_HTML = """<!DOCTYPE html>
         <td>${s.upstream_first_attempts} / ${s.upstream_retries}</td>
         <td>${s.upstream_rejected_503}</td>
         <td>${s.budget_exhausted_jobs}</td>
-        <td>${s.drain_verified ? '<span style="color:#4ade80;font-weight:700;">YES</span>' : '<span style="color:#f87171;">NO</span>'}</td>
+        <td>${s.drain_verified ? '<span style="color:#15803d;font-weight:700;">YES</span>' : '<span style="color:#b91c1c;font-weight:700;">NO</span>'}</td>
       </tr>`;
     }
 
@@ -422,15 +537,15 @@ INDEX_HTML = """<!DOCTYPE html>
         if (!res.ok) throw new Error(JSON.stringify(data));
         const s = data.summary;
         const pr = data.policy_resolution || {};
-        const evalTxt = ` | Flagsmith ${envName} resolved=${pr.assigned_policy} (variant=${pr.flagsmith_variant}, in_exp=${pr.flagsmith_in_experiment}, eval=${pr.flag_eval_ms}ms)`;
-        setBusy(false, `DONE ${s.episode_id}: ${s.assigned_policy} — ${s.on_time_completions}/${s.offered_jobs} on-time (${(s.on_time_completion_fraction*100).toFixed(1)}%), ${s.upstream_requests_per_job.toFixed(2)} req/job, drain=${s.drain_verified}${evalTxt}`, 'ok');
+        const evalTxt = ` | Flagsmith ${envName} resolved=${pr.assigned_policy} (variant=${pr.flagsmith_variant}, eval=${pr.flag_eval_ms}ms)`;
+        setBusy(false, `DONE (${envName}): ${s.assigned_policy} — ${s.on_time_completions}/${s.offered_jobs} on-time, ${s.upstream_requests_per_job.toFixed(2)} req/job (${pr.flag_eval_ms}ms)`, 'ok');
         const scale = computeSharedScale([data.timeline], s.offered_jobs);
         document.getElementById('results-area').innerHTML = `
           <table>
-            <thead><tr><th>Policy</th><th>Requests</th><th>Finished On Time</th><th>Total Server Hits</th><th>1st / Retries</th><th>Turned Away (503)</th><th>Blocked by Cap</th><th>Cleared</th></tr></thead>
+            <thead><tr><th>Policy</th><th>Req</th><th>Finished On Time</th><th>Server Hits</th><th>1st / Retries</th><th>503 Rejects</th><th>Cap Blocked</th><th>Cleared</th></tr></thead>
             <tbody>${summaryRow(s)}</tbody>
           </table>
-          <div class="charts-grid">
+          <div class="charts-grid" style="grid-template-columns:minmax(0,560px);">
             ${renderChart('Live Flagsmith Result — ' + (s.assigned_policy === 'full_jitter' ? 'Normal Retries (full_jitter)' : '10-Retry Cap (retry_budget)'), `${s.profile} | ${s.on_time_completions}/${s.offered_jobs} on-time`, data.timeline, scale)}
           </div>
         `;
@@ -473,32 +588,32 @@ INDEX_HTML = """<!DOCTYPE html>
         document.getElementById('results-area').innerHTML = `
           <div class="verdict-strip">
             <div class="v-box">
-              <div class="v-lbl">Customer Impact (On-Time)</div>
-              <div class="v-num ${deltaPp >= 2 ? 'k-good' : 'k-bad'}">${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pts (${t.on_time_completions} vs ${c.on_time_completions} saved)</div>
+              <div class="v-lbl">Customer On-Time</div>
+              <div class="v-num ${deltaPp >= 2 ? 'k-good' : 'k-bad'}">${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(1)} pts (${t.on_time_completions} vs ${c.on_time_completions})</div>
             </div>
             <div class="v-box">
               <div class="v-lbl">Server Traffic Saved</div>
-              <div class="v-num k-good">${deltaReq.toFixed(2)} req/job (${t.upstream_total_ingress} vs ${c.upstream_total_ingress} hits)</div>
+              <div class="v-num k-good">${deltaReq.toFixed(2)} req/job (${t.upstream_total_ingress} vs ${c.upstream_total_ingress})</div>
             </div>
             <div class="v-box">
               <div class="v-lbl">Turned Away (503)</div>
-              <div class="v-num">${t.upstream_rejected_503} (Cap) vs ${c.upstream_rejected_503} (Control)</div>
+              <div class="v-num">${t.upstream_rejected_503} (Cap) vs ${c.upstream_rejected_503} (Ctrl)</div>
             </div>
             <div class="v-box">
-              <div class="v-lbl">Retry Ticket Jar (10 Max)</div>
+              <div class="v-lbl">Retry Ticket Jar</div>
               <div class="v-num k-hold">${t.retry_budget_consumed}/${t.retry_budget_limit} used (${t.budget_exhausted_jobs} blocked)</div>
             </div>
           </div>
           <table>
-            <thead><tr><th>Policy</th><th>Requests</th><th>Finished On Time</th><th>Total Server Hits</th><th>1st / Retries</th><th>Turned Away (503)</th><th>Blocked by Cap</th><th>Cleared</th></tr></thead>
+            <thead><tr><th>Policy</th><th>Req</th><th>Finished On Time</th><th>Server Hits</th><th>1st / Retries</th><th>503 Rejects</th><th>Cap Blocked</th><th>Cleared</th></tr></thead>
             <tbody>
               ${summaryRow(c)}
               ${summaryRow(t)}
             </tbody>
           </table>
           <div class="charts-grid">
-            ${renderChart('Option A: Normal Retries (full_jitter)', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
-            ${renderChart('Option B: 10-Retry Cap (retry_budget)', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
+            ${renderChart('Option A · Normal Retries', `${c.on_time_completions}/${c.offered_jobs} on-time | ${c.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter.timeline, scale)}
+            ${renderChart('Option B · 10-Retry Cap', `${t.on_time_completions}/${t.offered_jobs} on-time | ${t.upstream_requests_per_job.toFixed(2)} req/job`, data.full_jitter_retry_budget.timeline, scale)}
           </div>
         `;
       } catch (err) {
@@ -525,8 +640,8 @@ def _render_scored_summary_cards(summary: dict[str, Any] | None) -> str:
     return f"""
       <div class="kpi">
         <div class="k-label">Official Flagsmith Exp #{summary['experiment_id']} Verdict</div>
-        <div class="k-val k-hold">{summary['decision']} &rarr; Normal Retries ({summary['selected_policy']})</div>
-        <div class="k-sub">{summary['n_control'] + summary['n_treatment']} waves ({summary['n_control']} Control vs {summary['n_treatment']} Cap) &bull; fair split p={summary['srm_p_value']:.4f}</div>
+        <div class="k-val k-hold">{summary['decision']} &rarr; {summary['selected_policy']}</div>
+        <div class="k-sub">{summary['n_control'] + summary['n_treatment']} waves ({summary['n_control']} vs {summary['n_treatment']}) &bull; SRM p={summary['srm_p_value']:.4f}</div>
       </div>
       <div class="kpi">
         <div class="k-label">Customer Success (On-Time &le; 1.25s)</div>
@@ -536,11 +651,11 @@ def _render_scored_summary_cards(summary: dict[str, Any] | None) -> str:
       <div class="kpi">
         <div class="k-label">Backend Load (Requests / Job)</div>
         <div class="k-val k-good">{summary['guardrail_control_mean']:.2f} &rarr; {summary['guardrail_treatment_mean']:.2f} (-40.0%)</div>
-        <div class="k-sub">Server traffic dropped, but at users&rsquo; expense</div>
+        <div class="k-sub">Traffic dropped, at users&rsquo; expense</div>
       </div>
       <div class="kpi">
         <div class="k-label">By Slowdown Scenario</div>
-        <div class="k-val" style="font-size:0.92rem;">Brief dip: {tp['c']*100:.1f}% &rarr; {tp['t']*100:.1f}%</div>
+        <div class="k-val">Brief dip: {tp['c']*100:.1f}% &rarr; {tp['t']*100:.1f}%</div>
         <div class="k-sub">Long slowdown: {sp['c']*100:.1f}% &rarr; {sp['t']*100:.1f}% (Control won both)</div>
       </div>
     """
