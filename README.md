@@ -28,8 +28,8 @@ RetryGuard was run against a **local self-hosted Flagsmith `Production` environm
 | Mode | Purpose | Policy Source | Emits Flagsmith Scored Events? | Storage Guard |
 | :--- | :--- | :--- | :---: | :--- |
 | **Scored Experiment (`N = 160`)** | Pre-registered inference in local Flagsmith `Production` (Experiment `#2`, completed) | `flagsmith_prod` (`get_experiment_flag`) | **Yes (`160/160`)** | [`evidence/scored_data/`](evidence/scored_data/) (frozen) |
-| **Like-for-Like Diagnostic Replay** | Repeatable side-by-side HTTP physics inspection on shared seed (CLI or `:8010` UI) | Explicit override (`full_jitter` vs `retry_budget`) | **No (`0`)** | Refuses `evidence/scored_data/` (`_assert_non_scored_storage`) |
-| **Post-Decision Live Check** | Inspect active Flagsmith `Production` serving without mutating experiment history | `flagsmith_prod_eval` (`enable_events=False`) | **No (`0`)** | Local scratch DB/CSV |
+| **A vs B Comparison (Diagnostic Replay)** | Repeatable side-by-side HTTP physics inspection on shared seed (CLI or `:8010` UI) | Fixed A vs B (`full_jitter` vs `retry_budget`) | **No (`0`)** | Refuses `evidence/scored_data/` (`_assert_non_scored_storage`) |
+| **Live Flagsmith Check** | Inspect active Flagsmith `Production` or `Development` flag serving without mutating experiment history | `flagsmith_prod_eval` / `flagsmith_dev` (`enable_events=False`) | **No (`0`)** | Local scratch DB/CSV |
 
 ---
 
