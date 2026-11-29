@@ -19,7 +19,8 @@ from pathlib import Path
 
 BASE_URL = os.environ.get("FLAGSMITH_API_URL", "http://localhost:8000").rstrip("/")
 ROOT_DIR = Path(__file__).resolve().parent.parent
-ENV_FILE = ROOT_DIR / "flagsmith" / "flagsmith.env"
+ENV_FILE = Path(os.environ.get("FLAGSMITH_ENV_OUT") or (ROOT_DIR / "flagsmith" / "flagsmith.env"))
+EXISTING_ENV_FILE = Path(os.environ.get("FLAGSMITH_EXISTING_ENV") or ENV_FILE)
 
 ORG_NAME = "RetryGuard"
 PROJECT_NAME = "retryguard"
@@ -205,6 +206,38 @@ def ensure_warehouse(token: str, env_api_key: str, env_name: str) -> str:
     return str(created.get("status", "unknown")).lower()
 
 
+def ensure_retry_policy_feature(token: str, project_id: int) -> str:
+    status, feat_body = http_json("GET", f"/api/v1/projects/{project_id}/features/", token=token)
+    if status != 200:
+        raise RuntimeError(f"Failed listing features (status={status}): {feat_body}")
+    features = {f.get("name"): f for f in get_results(feat_body)}
+    if "retry_policy" in features:
+        return "existing"
+    status, created = http_json(
+        "POST",
+        f"/api/v1/projects/{project_id}/features/",
+        {
+            "name": "retry_policy",
+            "type": "MULTIVARIATE",
+            "default_enabled": True,
+            "initial_value": "full_jitter",
+            "description": "RetryGuard policy arm: full_jitter (control) vs full_jitter_retry_budget (retry_budget)",
+            "multivariate_options": [
+                {
+                    "type": "unicode",
+                    "string_value": "full_jitter_retry_budget",
+                    "default_percentage_allocation": 0.0,
+                    "key": "retry_budget",
+                }
+            ],
+        },
+        token=token,
+    )
+    if status not in (200, 201) or not isinstance(created, dict):
+        raise RuntimeError(f"Failed creating retry_policy feature (status={status}): {created}")
+    return "created"
+
+
 def ensure_master_api_key(token: str, org_id: int, existing_env: dict[str, str]) -> str:
     existing_key = existing_env.get("FLAGSMITH_API_KEY_localhost_8000", "")
     if existing_key and not existing_key.startswith("REPLACE_"):
@@ -247,7 +280,9 @@ def write_env_file(
 
 def main() -> int:
     version_data = wait_for_liveness()
-    existing_env = parse_existing_env(ENV_FILE)
+    existing_env = parse_existing_env(EXISTING_ENV_FILE)
+    if not existing_env and ENV_FILE != EXISTING_ENV_FILE:
+        existing_env = parse_existing_env(ENV_FILE)
 
     exp_enabled = version_data.get("experimentation_enabled")
     if exp_enabled is None:
@@ -269,6 +304,9 @@ def main() -> int:
             warehouse_statuses[env_name] = "skipped_experimentation_disabled"
         else:
             warehouse_statuses[env_name] = ensure_warehouse(token, env["api_key"], env_name)
+
+    if os.environ.get("BOOTSTRAP_ENSURE_FLAG") == "1":
+        ensure_retry_policy_feature(token, project["id"])
 
     master_key = ensure_master_api_key(token, org["id"], existing_env)
     write_env_file(
@@ -292,7 +330,7 @@ def main() -> int:
                     }
                     for name, rec in env_records.items()
                 },
-                "env_file": str(ENV_FILE.relative_to(ROOT_DIR)),
+                "env_file": str(ENV_FILE),
                 "env_file_mode": oct(ENV_FILE.stat().st_mode & 0o777),
             },
             indent=2,

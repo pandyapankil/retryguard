@@ -1,0 +1,72 @@
+name: flagsmith
+
+include:
+  - path: flagsmith/docker-compose.yml
+
+volumes:
+  runtime_env:
+  retryguard_data:
+
+services:
+  bootstrap:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python3", "scripts/bootstrap_flagsmith.py"]
+    environment:
+      FLAGSMITH_API_URL: http://flagsmith:8000
+      FLAGSMITH_EXISTING_ENV: /host_flagsmith/flagsmith.env
+      FLAGSMITH_ENV_OUT: /runtime/flagsmith.env
+      BOOTSTRAP_ENSURE_FLAG: "1"
+    volumes:
+      - ./flagsmith:/host_flagsmith:ro
+      - runtime_env:/runtime
+    restart: "no"
+
+  upstream:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "upstream_service:app", "--host", "0.0.0.0", "--port", "8011"]
+    ports:
+      - "8011:8011"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8011/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - sh
+      - -c
+      - |
+        set -a
+        [ -f /runtime/flagsmith.env ] && . /runtime/flagsmith.env
+        set +a
+        exec uvicorn gateway_app:app --host 0.0.0.0 --port 8010
+    environment:
+      RETRYGUARD_UPSTREAM_URL: http://upstream:8011
+      RETRYGUARD_DB_PATH: /data/dev.db
+      RETRYGUARD_CSV_DIR: /data/csv
+      FLAGSMITH_API_URL: http://flagsmith:8000
+    ports:
+      - "8010:8010"
+    volumes:
+      - runtime_env:/runtime:ro
+      - retryguard_data:/data
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      upstream:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped

@@ -119,6 +119,16 @@ Install locked Python dependencies (`pyproject.toml` + `uv.lock`):
 uv sync --dev
 ```
 
+### Quick Start: Single-Command Full Stack (Docker Compose)
+
+Boot **self-hosted Flagsmith (`:8000`)**, **RetryGuard Upstream (`:8011`)**, **RetryGuard Gateway UI (`:8010`)**, and automatic `retry_policy` bootstrapping in one command:
+
+```bash
+docker compose up -d --build
+```
+
+Then open **`http://localhost:8010`** (RetryGuard UI) and **`http://localhost:8000`** (Flagsmith Dashboard). Stop with `docker compose down` (preserves Postgres data volume).
+
 ### A. Offline Independent Verification, Figures & Tests (Zero Docker / Zero Secrets)
 
 Independently recompute all `160`-episode / `8,000`-job / `13,234`-attempt integrity checks, arm counts (`91` vs `69`), SRM ($\chi^2_1 = 3.025, p = 0.08199$), Welch 95% CIs, Flagsmith snapshot reconciliation (`<= 1e-4`), and **`HOLD_CONTROL`** directly from the checked-in CSVs (`mode=csv_only`), regenerate both PNG/SVG figures, and run the test suite:
